@@ -38,7 +38,7 @@
                     (sort alist :key #'car))))
 #+end_src
 #+results: conflict
-| Feature (17)              | Package                  | Shelved | Slop |
+| Feature (21)              | Package                  | Shelved | Slop |
 |---------------------------+--------------------------+---------+------|
 | benchmark                 | benchmark                |         |      |
 | benchmark                 | fontsloth                |         |      |
@@ -46,8 +46,15 @@
 | byte-compile-local        | eglot-typescript-preset  |         |      |
 | checkdoc-local            | eglot-python-preset      |         |      |
 | checkdoc-local            | eglot-typescript-preset  |         |      |
+| ci                        | ert-gwt                  |         | ✓    |
+| ci                        | testcover-audit          |         | ✓    |
 | coverage                  | coverage                 |         |      |
+| coverage                  | ert-gwt                  |         | ✓    |
 | coverage                  | fontsloth                |         |      |
+| coverage                  | testcover-audit          |         | ✓    |
+| deps                      | conda                    |         |      |
+| deps                      | ert-gwt                  |         | ✓    |
+| deps                      | testcover-audit          |         | ✓    |
 | desert-theme              | color-theme-modern       |         |      |
 | desert-theme              | desert-theme             |         | ✓    |
 | ewc                       | fd-fairy                 |         |      |
@@ -72,9 +79,12 @@
 | org-links                 | org-special-block-extras |         |      |
 | package-lint-local        | eglot-python-preset      |         |      |
 | package-lint-local        | eglot-typescript-preset  |         |      |
+| perf                      | ert-gwt                  |         | ✓    |
+| perf                      | testcover-audit          |         | ✓    |
 | precommit-checks          | api-credit               |         | ✓    |
 | precommit-checks          | full-gtd                 |         | ✓    |
-| precommit-checks          | testcover-audit          |         | ✓    |
+| size                      | ert-gwt                  |         | ✓    |
+| size                      | testcover-audit          |         | ✓    |
 
 - greek-polytonic: debbugs, wontfix
 
@@ -111,69 +121,74 @@ and I don't feel like doing it anymore.
    (epkgs [name class] [mirrored*]))
 #+end_src
 #+results: unsatisfied
-| Package (51)             | Class     | Feature               | Shelved Provider   |
-|--------------------------+-----------+-----------------------+--------------------|
-| ai-code                  | github    | whisper               | whisper            |
-| ant-project-mode         | github    | javadoc-lookup        | javadoc-lookup     |
-| build-farm               | github    | magit-popup           | magit-popup        |
-| codex-ide                | git       | neo-term              |                    |
-| codex-ide                | git       | neomacs-mcp           |                    |
-| codex-ide                | git       | neomacs-mcp-companion |                    |
-| codex-ide                | git       | neomacs-mcp-editor    |                    |
-| counsel-tramp            | github    | docker-tramp          | docker-tramp       |
-| djangonaut               | github    | magit-popup           | magit-popup        |
-| easy-hugo                | github    | helm-ag               | helm-ag            |
-| easy-jekyll              | github    | helm-ag               | helm-ag            |
-| eca                      | github    | whisper               | whisper            |
-| eev                      | github    | lean4-mode            |                    |
-| emacspeak                | github    | u-vm-color            |                    |
-| emureader                | codeberg  | emureader-dyn         |                    |
-| evil-textobj-tree-sitter | github    | tree-sitter           | tree-sitter        |
-| flex-compile             | github    | slite                 |                    |
-| git-commit-insert-issue  | gitlab    | glab                  | glab               |
-| go-playground            | github    | gotest                | gotest             |
-| govc                     | subtree   | magit-popup           | magit-popup        |
-| gradle                   | sourcehut | eclim                 | eclim              |
-| guix                     | codeberg  | magit-popup           | magit-popup        |
-| gumshoe                  | github    | gumshoe-completionist |                    |
-| gumshoe                  | github    | gumshoe-consult       |                    |
-| gumshoe                  | github    | gumshoe-persp         |                    |
-| helm                     | github    | tramp-archive         |                    |
-| helm-tramp               | github    | docker-tramp          | docker-tramp       |
-| hermes                   | git       | gnosis-agent-review   |                    |
-| hyperbole                | gnu       | interaction-log       | interaction-log    |
-| icicles                  | wiki      | yow                   |                    |
-| imdb                     | github    | open-web              |                    |
-| jabber                   | git       | jabber-omemo-core     |                    |
-| jest                     | github    | magit-popup           | magit-popup        |
-| jit-spell                | github    | vibe-spell            |                    |
-| kapacitor                | github    | magit-popup           | magit-popup        |
-| kubernetes               | github    | magit-popup           | magit-popup        |
-| lispy                    | github    | indium                | indium             |
-| magit-gitflow            | github    | magit-popup           | magit-popup        |
-| magit-gitlab             | gitlab    | glab                  | glab               |
-| matlab-mode              | github    | semantic-dep          |                    |
-| matlab-mode              | github    | semantic-format       |                    |
-| matlab-mode              | github    | semanticdb            |                    |
-| memolist                 | github    | ag                    | ag                 |
-| org-gnome                | github    | gnome-calendar        | gnome-calendar     |
-| org-seek                 | git       | ag                    | ag                 |
-| org-semantic             | github    | pretty-tables-for-org |                    |
-| ox-textile               | github    | org-test              |                    |
-| ros                      | github    | docker-tramp          | docker-tramp       |
-| rustic                   | github    | helm-ag               | helm-ag            |
-| scopeline                | github    | tree-sitter           | tree-sitter        |
-| sdml-mode                | github    | tree-sitter           | tree-sitter        |
-| sdml-mode                | github    | tree-sitter-hl        | tree-sitter        |
-| sdml-mode                | github    | tree-sitter-indent    | tree-sitter-indent |
-| shx                      | github    | docker-tramp          | docker-tramp       |
-| slime-docker             | github    | docker-tramp          | docker-tramp       |
-| supertag                 | github    | superchat             |                    |
-| symbol-navigation-hydra  | github    | helm-ag               | helm-ag            |
-| symex                    | github    | chimera               |                    |
-| symex                    | github    | rigpa                 |                    |
-| tblui                    | github    | magit-popup           | magit-popup        |
-| yml                      | github    | yml-core              |                    |
+| Package (55)             | Class     | Feature                    | Shelved Provider   |
+|--------------------------+-----------+----------------------------+--------------------|
+| abv                      | codeberg  | abv-data                   |                    |
+| abv                      | codeberg  | daselt-dirs                |                    |
+| ai-code                  | github    | whisper                    | whisper            |
+| ant-project-mode         | github    | javadoc-lookup             | javadoc-lookup     |
+| build-farm               | github    | magit-popup                | magit-popup        |
+| codex-ide                | git       | neo-term                   |                    |
+| codex-ide                | git       | neomacs-mcp                |                    |
+| codex-ide                | git       | neomacs-mcp-companion      |                    |
+| codex-ide                | git       | neomacs-mcp-editor         |                    |
+| counsel-tramp            | github    | docker-tramp               | docker-tramp       |
+| djangonaut               | github    | magit-popup                | magit-popup        |
+| easy-hugo                | github    | helm-ag                    | helm-ag            |
+| easy-jekyll              | github    | helm-ag                    | helm-ag            |
+| eca                      | github    | whisper                    | whisper            |
+| eev                      | github    | lean4-mode                 |                    |
+| emacspeak                | github    | u-vm-color                 |                    |
+| emureader                | codeberg  | emureader-dyn              |                    |
+| evil-textobj-tree-sitter | github    | tree-sitter                | tree-sitter        |
+| flex-compile             | github    | slite                      |                    |
+| git-commit-insert-issue  | gitlab    | glab                       | glab               |
+| go-playground            | github    | gotest                     | gotest             |
+| govc                     | subtree   | magit-popup                | magit-popup        |
+| gradle                   | sourcehut | eclim                      | eclim              |
+| guix                     | codeberg  | magit-popup                | magit-popup        |
+| gumshoe                  | github    | gumshoe-completionist      |                    |
+| gumshoe                  | github    | gumshoe-consult            |                    |
+| gumshoe                  | github    | gumshoe-persp              |                    |
+| helm                     | github    | tramp-archive              |                    |
+| helm-tramp               | github    | docker-tramp               | docker-tramp       |
+| hermes                   | git       | gnosis-agent-review        |                    |
+| hyperbole                | gnu       | interaction-log            | interaction-log    |
+| icicles                  | wiki      | yow                        |                    |
+| imdb                     | github    | open-web                   |                    |
+| jabber                   | git       | jabber-omemo-core          |                    |
+| jest                     | github    | magit-popup                | magit-popup        |
+| jit-spell                | github    | elspell                    |                    |
+| kapacitor                | github    | magit-popup                | magit-popup        |
+| kubernetes               | github    | magit-popup                | magit-popup        |
+| lispy                    | github    | indium                     | indium             |
+| macos-notifications      | github    | macos-notifications-module |                    |
+| magent                   | github    | codex-acp                  |                    |
+| magit-gitflow            | github    | magit-popup                | magit-popup        |
+| magit-gitlab             | gitlab    | glab                       | glab               |
+| matlab-mode              | github    | semantic-dep               |                    |
+| matlab-mode              | github    | semantic-format            |                    |
+| matlab-mode              | github    | semanticdb                 |                    |
+| memolist                 | github    | ag                         | ag                 |
+| org-gnome                | github    | gnome-calendar             | gnome-calendar     |
+| org-seek                 | git       | ag                         | ag                 |
+| org-semantic             | github    | pretty-tables-for-org      |                    |
+| ox-textile               | github    | org-test                   |                    |
+| ros                      | github    | docker-tramp               | docker-tramp       |
+| rustic                   | github    | helm-ag                    | helm-ag            |
+| scopeline                | github    | tree-sitter                | tree-sitter        |
+| sdml-mode                | github    | tree-sitter                | tree-sitter        |
+| sdml-mode                | github    | tree-sitter-hl             | tree-sitter        |
+| sdml-mode                | github    | tree-sitter-indent         | tree-sitter-indent |
+| shx                      | github    | docker-tramp               | docker-tramp       |
+| slime-docker             | github    | docker-tramp               | docker-tramp       |
+| slothbar                 | codeberg  | umbra-png                  |                    |
+| supertag                 | github    | superchat                  |                    |
+| symbol-navigation-hydra  | github    | helm-ag                    | helm-ag            |
+| symex                    | github    | chimera                    |                    |
+| symex                    | github    | rigpa                      |                    |
+| tblui                    | github    | magit-popup                | magit-popup        |
+| yml                      | github    | yml-core                   |                    |
 
 - 2023-06-25 flex-compile https://github.com/plandes/flex-compile/commit/c6f7b97e96b4f2608954f8f599d255578c73d600
 - 2024-06-10 tree-sitter https://github.com/emacsmirror/epkgs/commit/d7bc99e41d8cf8ef32c21a983ab61edd4c4167e6
@@ -258,7 +273,7 @@ Someone else will have to pick up the slack.
              :order-by [(asc name)]])
 #+end_src
 #+results: assisted-by
-| Package (100)             | Assisted-by                                                        |
+| Package (103)             | Assisted-by                                                        |
 |---------------------------+--------------------------------------------------------------------|
 | adif                      | claude-opus-5                                                      |
 | agent-shell-attention     | Codex:gpt-6                                                        |
@@ -289,6 +304,7 @@ Someone else will have to pick up the slack.
 | dharmamitra               | Claude Code:claude-fable-5-1                                       |
 | eglotx                    | Codex:GPT-5                                                        |
 | elark                     | Claude:claude-opus-5                                               |
+| ert-gwt                   | DeepSeek:deepseek-v4-flash, GLM:glm-5.3-flash, Laguna:laguna-s-2.1 |
 | expui-icons               | Claude:claude-opus-5-5                                             |
 | flex-x                    | Codex:GPT-5                                                        |
 | fnm                       | claude:claude-opus-4.8                                             |
@@ -305,6 +321,7 @@ Someone else will have to pick up the slack.
 | helm-taskswitch           | Claude:claude-opus-5-5                                             |
 | hermes                    | Hermes:MoA                                                         |
 | hnview                    | OpenAI Codex:gpt-5                                                 |
+| iceberg-theme             | Codex:GPT-6                                                        |
 | japanese-menu             | ChatGPT:GPT-6                                                      |
 | keycoach                  | Claude:claude-fable-5                                              |
 | latex-to-svg-backend      | Claude:claude-opus-4-8                                             |
@@ -312,6 +329,7 @@ Someone else will have to pick up the slack.
 | leadkey                   | deepseek-v4-pro                                                    |
 | lsp-ltex-plus             | Claude:claude-opus-4-7                                             |
 | mac-ime                   | Gemini:3.1pro                                                      |
+| macos-notifications       | Claude:claude-fable-5-1                                            |
 | magent                    | Codex:GPT-5.6, Magent:deepseek-v4-pro                              |
 | magit-standup             | Claude:claude-opus-5                                               |
 | markdown-ts-appear        | OpenCode:gpt-5.6-sol                                               |

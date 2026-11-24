@@ -107,14 +107,14 @@
 | gnu-elpa    |  154 |    154 |       |       |      146 |             |       |
 | nongnu-elpa |    0 |      0 |       |       |          |           1 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| github      | 5937 |   5937 |       |       |      241 |         216 |  5330 |
-| codeberg    |  248 |    248 |       |       |       32 |          53 |   204 |
-| gitlab      |  178 |    178 |       |       |       18 |           8 |   161 |
+| github      | 5940 |   5940 |       |       |      241 |         217 |  5333 |
+| codeberg    |  250 |    250 |       |       |       32 |          53 |   204 |
+| gitlab      |  179 |    179 |       |       |       18 |           8 |   162 |
 | sourcehut   |  128 |    128 |       |       |       24 |           6 |    80 |
 | gnu         |    9 |      9 |       |       |       10 |           0 |     3 |
 | nongnu      |    7 |      7 |       |       |        4 |           0 |     2 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| git         |  148 |    148 |       |       |       20 |          10 |   113 |
+| git         |  147 |    147 |       |       |       20 |          10 |   112 |
 | hg          |   16 |     16 |       |       |        1 |           0 |    14 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | subtree     |   23 |     23 |       |       |          |             |       |
@@ -122,13 +122,13 @@
 | file        |    7 |      7 |       |       |          |             |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | orphaned    |  139 |    139 |       |       |          |             |   110 |
-| shelved     | 2202 |        |  2202 |       |          |             |    45 |
+| shelved     | 2204 |        |  2204 |       |          |             |    46 |
 | mirror      |      |        |       |       |          |             |    12 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | secondary   |      |        |       |       |          |             |   277 |
 | unreleased  |      |        |       |       |        6 |           0 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| total       | 9869 |   7158 |  2202 |   512 |      526 |         294 |  6351 |
+| total       | 9876 |   7163 |  2204 |   512 |      526 |         295 |  6355 |
 
 - Most built-in packages are not mirrored.  They are included in the
   Epkg database, but no individual repositories exist for them on the
@@ -490,7 +490,7 @@
     :order-by [(asc packages:name)]])
 #+end_src
 #+results: melpa-shelved
-| Package (115)               | Url                                                                         |
+| Package (117)               | Url                                                                         |
 |-----------------------------+-----------------------------------------------------------------------------|
 | ag                          | https://github.com/Wilfred/ag.el                                            |
 | angular-mode                | https://github.com/rudolfolah/angularjs-mode                                |
@@ -516,6 +516,7 @@
 | e2wm-R                      | https://github.com/myuhe/e2wm-R.el                                          |
 | edit-at-point               | https://github.com/enoson/edit-at-point.el                                  |
 | edit-list                   | https://mwolson.org/static/dist/elisp/edit-list.el                          |
+| eglot-java                  | https://github.com/yveszoundi/eglot-java                                    |
 | elnode                      | https://github.com/jcaw/elnode                                              |
 | elscreen-mew                | https://github.com/masutaka/elscreen-mew                                    |
 | emidje                      | https://github.com/nubank/emidje                                            |
@@ -563,6 +564,7 @@
 | magit-popup                 | https://github.com/magit/magit-popup                                        |
 | mic-paren                   | http://www.gnuvola.org/software/j/mic-paren/mic-paren.el                    |
 | moonshot                    | https://github.com/ageldama/moonshot                                        |
+| morlock                     | https://github.com/tarsius/morlock                                          |
 | mozc-cand-posframe          | https://github.com/akirak/mozc-posframe                                     |
 | nimbus-theme                | https://github.com/mrcnski/nimbus-theme                                     |
 | nndiscourse                 | https://github.com/dickmao/nndiscourse                                      |
@@ -983,7 +985,7 @@ Notes on builtin packages, which are not listed above by default.
     :order-by [(asc name)]])
 #+end_src
 #+results: melpa-from-attic
-| Package (45)         | Url                                                |
+| Package (46)         | Url                                                |
 |----------------------+----------------------------------------------------|
 | angular-mode         | https://github.com/emacsattic/angular-mode         |
 | auto-complete-auctex | https://github.com/emacsattic/auto-complete-auctex |
@@ -1014,6 +1016,7 @@ Notes on builtin packages, which are not listed above by default.
 | ivy-yasnippet        | https://github.com/emacsattic/ivy-yasnippet        |
 | magit-popup          | https://github.com/emacsattic/magit-popup          |
 | mic-paren            | https://github.com/emacsattic/mic-paren            |
+| morlock              | https://github.com/emacsattic/morlock              |
 | number               | https://github.com/emacsattic/number               |
 | org-doing            | https://github.com/emacsattic/org-doing            |
 | org-multiple-keymap  | https://github.com/emacsattic/org-multiple-keymap  |
