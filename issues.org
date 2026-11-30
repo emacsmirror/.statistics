@@ -38,7 +38,7 @@
                     (sort alist :key #'car))))
 #+end_src
 #+results: conflict
-| Feature (21)              | Package                  | Shelved | Slop |
+| Feature (22)              | Package                  | Shelved | Slop |
 |---------------------------+--------------------------+---------+------|
 | benchmark                 | benchmark                |         |      |
 | benchmark                 | fontsloth                |         |      |
@@ -65,6 +65,8 @@
 | gptel                     | surveyor                 |         | ✓    |
 | greek-polytonic           | emacs                    |         |      |
 | greek-polytonic           | greek-polytonic          | t       |      |
+| hero                      | excali-mode              |         |      |
+| hero                      | expui-icons              |         | ✓    |
 | install-deps              | claude-code              |         |      |
 | install-deps              | pilish                   |         | ✓    |
 | isbn                      | bookiez                  |         |      |
@@ -121,7 +123,7 @@ and I don't feel like doing it anymore.
    (epkgs [name class] [mirrored*]))
 #+end_src
 #+results: unsatisfied
-| Package (55)             | Class     | Feature                    | Shelved Provider   |
+| Package (56)             | Class     | Feature                    | Shelved Provider   |
 |--------------------------+-----------+----------------------------+--------------------|
 | abv                      | codeberg  | abv-data                   |                    |
 | abv                      | codeberg  | daselt-dirs                |                    |
@@ -141,6 +143,7 @@ and I don't feel like doing it anymore.
 | emacspeak                | github    | u-vm-color                 |                    |
 | emureader                | codeberg  | emureader-dyn              |                    |
 | evil-textobj-tree-sitter | github    | tree-sitter                | tree-sitter        |
+| exc                      | github    | etaf                       |                    |
 | flex-compile             | github    | slite                      |                    |
 | git-commit-insert-issue  | gitlab    | glab                       | glab               |
 | go-playground            | github    | gotest                     | gotest             |
@@ -170,6 +173,7 @@ and I don't feel like doing it anymore.
 | matlab-mode              | github    | semantic-format            |                    |
 | matlab-mode              | github    | semanticdb                 |                    |
 | memolist                 | github    | ag                         | ag                 |
+| org                      | gnu       | org-regexps                |                    |
 | org-gnome                | github    | gnome-calendar             | gnome-calendar     |
 | org-seek                 | git       | ag                         | ag                 |
 | org-semantic             | github    | pretty-tables-for-org      |                    |
@@ -183,7 +187,6 @@ and I don't feel like doing it anymore.
 | shx                      | github    | docker-tramp               | docker-tramp       |
 | slime-docker             | github    | docker-tramp               | docker-tramp       |
 | slothbar                 | codeberg  | umbra-png                  |                    |
-| supertag                 | github    | superchat                  |                    |
 | symbol-navigation-hydra  | github    | helm-ag                    | helm-ag            |
 | symex                    | github    | chimera                    |                    |
 | symex                    | github    | rigpa                      |                    |
@@ -273,7 +276,7 @@ Someone else will have to pick up the slack.
              :order-by [(asc name)]])
 #+end_src
 #+results: assisted-by
-| Package (103)             | Assisted-by                                                        |
+| Package (110)             | Assisted-by                                                        |
 |---------------------------+--------------------------------------------------------------------|
 | adif                      | claude-opus-5                                                      |
 | agent-shell-attention     | Codex:gpt-6                                                        |
@@ -302,6 +305,7 @@ Someone else will have to pick up the slack.
 | desert-theme              | Claude:claude-opus-4-8                                             |
 | devops                    | Claude:claude-opus-5-5                                             |
 | dharmamitra               | Claude Code:claude-fable-5-1                                       |
+| dim-line-numbers          | Claude:claude-opus-5-5                                             |
 | eglotx                    | Codex:GPT-5                                                        |
 | elark                     | Claude:claude-opus-5                                               |
 | ert-gwt                   | DeepSeek:deepseek-v4-flash, GLM:glm-5.3-flash, Laguna:laguna-s-2.1 |
@@ -321,25 +325,30 @@ Someone else will have to pick up the slack.
 | helm-taskswitch           | Claude:claude-opus-5-5                                             |
 | hermes                    | Hermes:MoA                                                         |
 | hnview                    | OpenAI Codex:gpt-5                                                 |
-| iceberg-theme             | Codex:GPT-6                                                        |
 | japanese-menu             | ChatGPT:GPT-6                                                      |
 | keycoach                  | Claude:claude-fable-5                                              |
 | latex-to-svg-backend      | Claude:claude-opus-4-8                                             |
 | latex-to-svg-frontend     | Claude:claude-opus-4-8                                             |
 | leadkey                   | deepseek-v4-pro                                                    |
 | lsp-ltex-plus             | Claude:claude-opus-4-7                                             |
+| lucide-toolbar            | Claude:claude-opus-5-5                                             |
 | mac-ime                   | Gemini:3.1pro                                                      |
 | macos-notifications       | Claude:claude-fable-5-1                                            |
 | magent                    | Codex:GPT-5.6, Magent:deepseek-v4-pro                              |
+| magento-cache-clean       | Claude:claude-opus-5-5                                             |
+| magicalii-mode            | Claude:claude-opus-5-5                                             |
+| magit-gha-badge           | ECA:claude-opus-5                                                  |
 | magit-standup             | Claude:claude-opus-5                                               |
 | markdown-ts-appear        | OpenCode:gpt-5.6-sol                                               |
 | material-icons            | DeepSeek:DeepSeek-v4-pro                                           |
+| md-mode                   | Codex:gpt-5.5                                                      |
 | mise-tasks                | Claude Code:claude-opus-4-7                                        |
 | mode-line-path            | Claude Code:claude-opus-4-6                                        |
 | modern-tab                | Claude:claude-opus-5                                               |
 | mongodb                   | OpenAI Codex:gpt-5.6-sol, Claude code:fable-5                      |
 | moonbit-ts-mode           | Codex:GPT-5                                                        |
 | mu4e-autotask             | Claude Code:claude-opus-4-8                                        |
+| multi-magit               | Claude:claude-opus-5-5                                             |
 | nightpanel-theme          | Claude:claude-opus-5                                               |
 | nix3                      | Codex:gpt-5.6-sol                                                  |
 | nonogram                  | Claude:claude-opus-4-8                                             |
@@ -353,6 +362,7 @@ Someone else will have to pick up the slack.
 | org-roam-gt               | Claude:claude-opus-4-7                                             |
 | org-roam-stats            | Claude:claude-sonnet-4-6                                           |
 | org-semantic              | Claude:claude-opus-4-8                                             |
+| org-table-widget          | OpenAI Codex                                                       |
 | org-timegrid              | Codex:gpt-5.6-sol                                                  |
 | ox-mom                    | Claude:claude-sonnet-4-6                                           |
 | ox-zola                   | Claude:claude-opus-4-5                                             |
@@ -365,7 +375,7 @@ Someone else will have to pick up the slack.
 | schlau-compile            | Claude:Sonnet_5                                                    |
 | sema-mode                 | Claude:claude-opus-4-8                                             |
 | shexc-ts-mode             | Claude:claude-sonnet-4-6                                           |
-| snippy                    | Gemini:3.5 Flash                                                   |
+| snippy                    | Claude:Opus 5.5                                                    |
 | straight-overview         | Claude:claude-opus-4-8                                             |
 | supersonic                | Claude:claude-opus-5                                               |
 | surveyor                  | Claude:claude-fable-5                                              |

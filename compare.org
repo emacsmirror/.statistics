@@ -104,17 +104,17 @@
 |             | Epkg | Mirror | Attic | Emacs | GNU Elpa | NonGNU Elpa | Melpa |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | builtin     |  509 |        |       |   512 |       24 |             |       |
-| gnu-elpa    |  154 |    154 |       |       |      146 |             |       |
-| nongnu-elpa |    0 |      0 |       |       |          |           1 |       |
+| gnu-elpa    |  154 |    154 |       |       |      148 |             |       |
+| nongnu-elpa |    0 |      0 |       |       |          |           3 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| github      | 5940 |   5940 |       |       |      241 |         217 |  5333 |
+| github      | 5955 |   5955 |       |       |      241 |         218 |  5341 |
 | codeberg    |  250 |    250 |       |       |       32 |          53 |   204 |
 | gitlab      |  179 |    179 |       |       |       18 |           8 |   162 |
 | sourcehut   |  128 |    128 |       |       |       24 |           6 |    80 |
 | gnu         |    9 |      9 |       |       |       10 |           0 |     3 |
 | nongnu      |    7 |      7 |       |       |        4 |           0 |     2 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| git         |  147 |    147 |       |       |       20 |          10 |   112 |
+| git         |  147 |    147 |       |       |       18 |           7 |   112 |
 | hg          |   16 |     16 |       |       |        1 |           0 |    14 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | subtree     |   23 |     23 |       |       |          |             |       |
@@ -128,7 +128,7 @@
 | secondary   |      |        |       |       |          |             |   277 |
 | unreleased  |      |        |       |       |        6 |           0 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| total       | 9876 |   7163 |  2204 |   512 |      526 |         295 |  6355 |
+| total       | 9891 |   7178 |  2204 |   512 |      526 |         295 |  6363 |
 
 - Most built-in packages are not mirrored.  They are included in the
   Epkg database, but no individual repositories exist for them on the
@@ -356,7 +356,6 @@
 | ssh-deploy          | https://forgejo.cvj.se/cjohansson/emacs-ssh-deploy       |
 | buildbot            | https://g.ypei.me/buildbot.el.git                        |
 | vcl-mode            | https://git.gnu.org.ua/vcl-mode.git                      |
-| ffs                 | https://git.kelar.org/~bandali/ffs                       |
 | emacs-lisp-intro-es | https://git.savannah.nongnu.org:/git/elisp-es.git        |
 | clipboard-collector | https://github.com/clemera/clipboard-collector           |
 | ebdb                | https://github.com/girzel/ebdb.git                       |
@@ -365,6 +364,7 @@
 | ioccur              | https://github.com/thierryvolpiatto/ioccur.git           |
 | ediprolog           | https://github.com/triska/ediprolog                      |
 | oauth2              | https://gitlab.com/manphiz/oauth2                        |
+| ffs                 | https://www.shemshak.org/~amin/ffs                       |
 
 * NonGNU Elpa
 ** New
@@ -430,9 +430,10 @@
   (emir-nongnu-elpa--migrated-packages)
 #+end_src
 #+results: nongnu-elpa-diverging-repositories
-| Package (5)              | Mirror   |                                                        | Elpa     |                                                       |
+| Package (6)              | Mirror   |                                                        | Elpa     |                                                       |
 |--------------------------+----------+--------------------------------------------------------+----------+-------------------------------------------------------|
 | autothemer               | github   | https://github.com/ocodo/autothemer                    | github   | https://github.com/jasonm23/autothemer.git            |
+| hermes                   | git      | https://git.thanosapollo.org/emacs-hermes              | github   | https://github.com/yurii-tov/emacs-hermes             |
 | org-history              | github   | https://github.com/Anoncheg1/emacs-org-history         | codeberg | https://codeberg.org/Anoncheg/emacs-org-history       |
 | pinyin-isearch           | github   | https://github.com/Anoncheg1/pinyin-isearch            | codeberg | https://codeberg.org/Anoncheg/pinyin-isearch          |
 | selected-window-contrast | codeberg | https://codeberg.org/Anoncheg/selected-window-contrast | github   | https://github.com/Anoncheg1/selected-window-contrast |
