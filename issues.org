@@ -141,6 +141,7 @@ and I don't feel like doing it anymore.
 | eca                      | github    | whisper                    | whisper            |
 | eev                      | github    | lean4-mode                 |                    |
 | emacspeak                | github    | u-vm-color                 |                    |
+| emeld                    | github    | emeld-example              |                    |
 | emureader                | codeberg  | emureader-dyn              |                    |
 | evil-textobj-tree-sitter | github    | tree-sitter                | tree-sitter        |
 | exc                      | github    | etaf                       |                    |
@@ -155,7 +156,7 @@ and I don't feel like doing it anymore.
 | gumshoe                  | github    | gumshoe-persp              |                    |
 | helm                     | github    | tramp-archive              |                    |
 | helm-tramp               | github    | docker-tramp               | docker-tramp       |
-| hermes                   | git       | gnosis-agent-review        |                    |
+| hermes                   | github    | gnosis-agent-review        |                    |
 | hyperbole                | gnu       | interaction-log            | interaction-log    |
 | icicles                  | wiki      | yow                        |                    |
 | imdb                     | github    | open-web                   |                    |
@@ -173,7 +174,6 @@ and I don't feel like doing it anymore.
 | matlab-mode              | github    | semantic-format            |                    |
 | matlab-mode              | github    | semanticdb                 |                    |
 | memolist                 | github    | ag                         | ag                 |
-| org                      | gnu       | org-regexps                |                    |
 | org-gnome                | github    | gnome-calendar             | gnome-calendar     |
 | org-seek                 | git       | ag                         | ag                 |
 | org-semantic             | github    | pretty-tables-for-org      |                    |
@@ -276,7 +276,7 @@ Someone else will have to pick up the slack.
              :order-by [(asc name)]])
 #+end_src
 #+results: assisted-by
-| Package (110)             | Assisted-by                                                        |
+| Package (112)             | Assisted-by                                                        |
 |---------------------------+--------------------------------------------------------------------|
 | adif                      | claude-opus-5                                                      |
 | agent-shell-attention     | Codex:gpt-6                                                        |
@@ -306,8 +306,10 @@ Someone else will have to pick up the slack.
 | devops                    | Claude:claude-opus-5-5                                             |
 | dharmamitra               | Claude Code:claude-fable-5-1                                       |
 | dim-line-numbers          | Claude:claude-opus-5-5                                             |
-| eglotx                    | Codex:GPT-5                                                        |
+| ecb                       | Grok:grok-4.7                                                      |
+| eglotx                    | GPT, Gemini                                                        |
 | elark                     | Claude:claude-opus-5                                               |
+| emeld                     | OpenCode:DeepSeek V4.1 Flash                                       |
 | ert-gwt                   | DeepSeek:deepseek-v4-flash, GLM:glm-5.3-flash, Laguna:laguna-s-2.1 |
 | expui-icons               | Claude:claude-opus-5-5                                             |
 | flex-x                    | Codex:GPT-5                                                        |

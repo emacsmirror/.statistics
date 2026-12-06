@@ -87,7 +87,7 @@
     :order-by [(asc package) (asc feature)]])
 #+end_src
 #+results: required-drop
-| Package (76)                   | Class     | Feature                  | Reason                                            |
+| Package (75)                   | Class     | Feature                  | Reason                                            |
 |--------------------------------+-----------+--------------------------+---------------------------------------------------|
 | ac-octave                      | github    | octave-inf               | backward compatibility                            |
 | achievements                   | gitlab    | command-frequency        | shelved soft                                      |
@@ -130,7 +130,6 @@
 | jdee                           | github    | working                  | stand-alone cedet compatibility                   |
 | lacarte                        | wiki      | subr-21                  | backward compatibility                            |
 | latex-extra                    | github    | tex-buf                  | backward compatibility                            |
-| lilypond                       | gnu       | ilisp                    | only required by a single undocumented command    |
 | lispxmp                        | github    | newxmp                   | pending: newxmp has not been released yet (email) |
 | lispy                          | github    | mash-python              | pending [[https://github.com/abo-abo/lispy/issues/377][#377]] (unreleased)                         |
 | load-theme-buffer-local        | github    | color-theme              | backward compatibility                            |
@@ -297,8 +296,8 @@ Other repositories that should be filtered (or better yet, split up by upstream)
 #+name: no-mainlib
 #+begin_src emacs-lisp :post addheader('("Package" "Class" "M" "Library"),*this*)
   (epkg--sql-keep
-   (and (not (eq type 'core))
-        (list name type
+   (and (not (eq class 'core))
+        (list name class
               (and (epkg-get-recipe 'melpa name) "✓")
               library
               ;; (emir--config name :library)
@@ -310,6 +309,11 @@ Other repositories that should be filtered (or better yet, split up by upstream)
    (closql-where-class-in [mirrored*] (epkg-db)))
 #+end_src
 #+results: no-mainlib
+| Package (1) | Class  | M | Library |
+|-------------+--------+---+---------|
+| keg         | github | ✓ | keg.el  |
+
+- 2026-12-06 keg: there is a second "keg.el" in "bin"
 
 * Set tracked branch
 #+name: set-branch

@@ -107,14 +107,14 @@
 | gnu-elpa    |  154 |    154 |       |       |      148 |             |       |
 | nongnu-elpa |    0 |      0 |       |       |          |           3 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| github      | 5955 |   5955 |       |       |      241 |         218 |  5341 |
+| github      | 5957 |   5957 |       |       |      241 |         218 |  5343 |
 | codeberg    |  250 |    250 |       |       |       32 |          53 |   204 |
 | gitlab      |  179 |    179 |       |       |       18 |           8 |   162 |
 | sourcehut   |  128 |    128 |       |       |       24 |           6 |    80 |
 | gnu         |    9 |      9 |       |       |       10 |           0 |     3 |
 | nongnu      |    7 |      7 |       |       |        4 |           0 |     2 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| git         |  147 |    147 |       |       |       18 |           7 |   112 |
+| git         |  146 |    146 |       |       |       18 |           7 |   112 |
 | hg          |   16 |     16 |       |       |        1 |           0 |    14 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | subtree     |   23 |     23 |       |       |          |             |       |
@@ -122,13 +122,13 @@
 | file        |    7 |      7 |       |       |          |             |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | orphaned    |  139 |    139 |       |       |          |             |   110 |
-| shelved     | 2204 |        |  2204 |       |          |             |    46 |
+| shelved     | 2205 |        |  2205 |       |          |             |    46 |
 | mirror      |      |        |       |       |          |             |    12 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | secondary   |      |        |       |       |          |             |   277 |
 | unreleased  |      |        |       |       |        6 |           0 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| total       | 9891 |   7178 |  2204 |   512 |      526 |         295 |  6363 |
+| total       | 9893 |   7179 |  2205 |   512 |      526 |         295 |  6365 |
 
 - Most built-in packages are not mirrored.  They are included in the
   Epkg database, but no individual repositories exist for them on the
@@ -430,10 +430,9 @@
   (emir-nongnu-elpa--migrated-packages)
 #+end_src
 #+results: nongnu-elpa-diverging-repositories
-| Package (6)              | Mirror   |                                                        | Elpa     |                                                       |
+| Package (5)              | Mirror   |                                                        | Elpa     |                                                       |
 |--------------------------+----------+--------------------------------------------------------+----------+-------------------------------------------------------|
 | autothemer               | github   | https://github.com/ocodo/autothemer                    | github   | https://github.com/jasonm23/autothemer.git            |
-| hermes                   | git      | https://git.thanosapollo.org/emacs-hermes              | github   | https://github.com/yurii-tov/emacs-hermes             |
 | org-history              | github   | https://github.com/Anoncheg1/emacs-org-history         | codeberg | https://codeberg.org/Anoncheg/emacs-org-history       |
 | pinyin-isearch           | github   | https://github.com/Anoncheg1/pinyin-isearch            | codeberg | https://codeberg.org/Anoncheg/pinyin-isearch          |
 | selected-window-contrast | codeberg | https://codeberg.org/Anoncheg/selected-window-contrast | github   | https://github.com/Anoncheg1/selected-window-contrast |

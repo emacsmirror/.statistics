@@ -61,7 +61,7 @@ Also see https://github.com/melpa/melpa/issues/7892.
             (epkgs [name summary] [github]))
 #+end_src
 #+results: missing-github
-| Package (560)                | Link                                    | Summary                                                                |
+| Package (559)                | Link                                    | Summary                                                                |
 |------------------------------+-----------------------------------------+------------------------------------------------------------------------|
 | header-file                  | [[https://github.com/0x4b/header-file-mode][0x4b/header-file-mode]]                   | Assign a major mode for header files                                   |
 | snort-mode                   | [[https://github.com/BobuSumisu/snort-mode][BobuSumisu/snort-mode]]                   | Major mode for editing Snort rules                                     |
@@ -121,7 +121,6 @@ Also see https://github.com/melpa/melpa/issues/7892.
 | velocity                     | [[https://github.com/bard/emacs-velocity][bard/emacs-velocity]]                     | Search, browse, create text in multiple formats                        |
 | nazna                        | [[https://github.com/baron/nazna.el][baron/nazna.el]]                          | Mental arithmetic for emacs                                            |
 | binmove                      | [[https://github.com/beketa/binmove][beketa/binmove]]                          | Minor mode to move cursor up / down like binary search                 |
-| screensend                   | [[https://github.com/benwbooth/screensend.el][benwbooth/screensend.el]]                 | Send blocks of text from emacs to screen or tmux sessions              |
 | speechd                      | [[https://github.com/brailcom/speechd-el][brailcom/speechd-el]]                     | Library for accessing Speech Dispatcher                                |
 | octopress-tentacle           | [[https://github.com/brighid/octopress-tentacle][brighid/octopress-tentacle]]              | Tools for Octopress/Jekyll blogs                                       |
 | im-notification              | [[https://github.com/bvtrach/emacs-im-notification][bvtrach/emacs-im-notification]]           | Emacs input method notification via D-Bus                              |
@@ -298,7 +297,7 @@ Also see https://github.com/melpa/melpa/issues/7892.
 | wiki                         | [[https://github.com/kensanata/wiki][kensanata/wiki]]                          | Hypertext authoring the WikiWay                                        |
 | cppref                       | [[https://github.com/kentaro/emacs-cppref][kentaro/emacs-cppref]]                    | A Simple C++ Reference Viewer                                          |
 | ditz                         | [[https://github.com/kentaro/emacs-ditz][kentaro/emacs-ditz]]                      | Emacs interface to Ditz issue tracking system                          |
-| org-protocol-github-lines    | [[https://github.com/kidd/org-protocol-github-lines][kidd/org-protocol-github-lines]]          | Open files and lines in emacs from your browser (when on github)       |
+| org-protocol-github-lines    | [[https://github.com/kidd/org-protocol-github-lines][kidd/org-protocol-github-lines]]          | Open GitHub files and lines in Emacs from your browser                 |
 | inertial-scroll              | [[https://github.com/kiwanami/emacs-inertial-scroll][kiwanami/emacs-inertial-scroll]]          | Global minor mode for inertial scrolling                               |
 | bookem                       | [[https://github.com/kjfletch/bookem-el][kjfletch/bookem-el]]                      | Bookmark system organising bookmarks into groups                       |
 | jamar                        | [[https://github.com/kliph/jamar-el][kliph/jamar-el]]                          | What's the math?                                                       |
