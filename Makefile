@@ -65,20 +65,19 @@ html:  $(HTML)
 
 %.org: .FORCE
 	@echo "Updating $@..."
-	@$(EMACS_BATCH) $@ --eval "(progn\
-	(require 'org)\
-	(setq epkg-repository \"$(EPKG_REPOSITORY)\")\
-	(setq org-confirm-babel-evaluate nil)\
-	(org-fold-show-all)\
-	(org-babel-execute-buffer)\
-	(save-buffer))" 2>&1 | (grep -v -e "((" || true)
+	@$(EMACS_BATCH) $@ -l ".orgconfig.el" \
+	--eval "(setq epkg-repository \"$(EPKG_REPOSITORY)\")" \
+	--eval "(setq org-confirm-babel-evaluate nil)" \
+	--funcall org-fold-show-all \
+	--funcall org-babel-execute-buffer \
+	--funcall save-buffer \
+	2>&1 | (grep -v -e "((" || true)
 
 %.html: .FORCE
 	@echo "Generating $@..."
-	@$(EMACS_BATCH) $(subst html,org,$@) --eval "(progn\
-	(require 'org)\
-	(defun org-babel-check-evaluate (_) nil)\
-	(org-html-export-to-html))"
+	@$(EMACS_BATCH) $(subst html,org,$@) -l ".orgconfig.el" \
+	--eval "(defun org-babel-check-evaluate (_) nil)" \
+	--funcall org-html-export-to-html
 	@rm -f $@~
 
 serve:
