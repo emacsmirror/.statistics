@@ -6,21 +6,21 @@
   (require 'emir)
 #+end_src
 #+name: addheader
-#+header: :var header="" :var rows=""
+#+header: :var header='nil :var rows='nil :var nocount='nil
 #+begin_src elisp :hlines yes :results none
-  (epkg-add-org-header rows header)
+  (epkg-add-org-header rows header nocount)
 #+end_src
 [[https://emacsmirror.net/stats][up]]
 :END:
-* Highest version
+* Highest version tags
 #+name: highest-version
-#+begin_src emacs-lisp :post addheader('("" "#" "%"),*this*)
-  (let ((zero 0)
-        (one  0)
-        (more 0)
-        (odd  0)
-        (none 0)
-        (all  0))
+#+begin_src emacs-lisp :post addheader('("" "#" "%"),*this*,'t)
+  (let ((zero  0)
+        (one   0)
+        (more  0)
+        (weird 0)
+        (none  0)
+        (all   0))
     (dolist (pkg (epkgs nil [mirrored*]))
       (cl-incf all)
       (with-epkg-repository pkg
@@ -35,25 +35,25 @@
                   (1 (cl-incf one))
                   (_ (cl-incf more)))
               (message "%-20s %s" (oref pkg name) tag)
-              (cl-incf odd))
+              (cl-incf weird))
           (cl-incf none))))
-    (list (list 'zero  zero (/ (* 100 zero) all))
-          (list 'one   one  (/ (* 100 one)  all))
-          (list 'more  more (/ (* 100 more) all))
+    (list (list 'zero  zero  (/ (* 100 zero)  all))
+          (list 'one   one   (/ (* 100 one)   all))
+          (list 'more  more  (/ (* 100 more)  all))
           'hline
-          (list 'none  none (/ (* 100 none) all))
-          (list 'odd   odd  (/ (* 100 odd)  all))
+          (list 'weird weird (/ (* 100 weird) all))
+          (list 'none  none  (/ (* 100 none)  all))
           'hline
-          (list 'total all  (/ (* 100 all)  all))))
+          (list 'total all   (/ (* 100 all)   all))))
 #+end_src
 #+results: highest-version
-| (6)   |    # |   % |
+|       |    # |   % |
 |-------+------+-----|
-| zero  | 1770 |  25 |
-| one   | 1047 |  14 |
-| more  |  554 |   7 |
+| zero  | 1925 |  26 |
+| one   | 1094 |  15 |
+| more  |  608 |   8 |
 |-------+------+-----|
-| none  | 3647 |  51 |
-| odd   |   30 |   0 |
+| weird |   40 |   0 |
+| none  | 3512 |  48 |
 |-------+------+-----|
-| total | 7048 | 100 |
+| total | 7179 | 100 |
