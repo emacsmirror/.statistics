@@ -60,9 +60,10 @@ help:
 
 babel: $(BABEL)
 html:  $(HTML)
-force:
 
-%.org: force
+.FORCE:
+
+%.org: .FORCE
 	@echo "Updating $@..."
 	@$(EMACS_BATCH) $@ --eval "(progn\
 	(require 'org)\
@@ -72,7 +73,7 @@ force:
 	(org-babel-execute-buffer)\
 	(save-buffer))" 2>&1 | (grep -v -e "((" || true)
 
-%.html: force
+%.html: .FORCE
 	@echo "Generating $@..."
 	@$(EMACS_BATCH) $(subst html,org,$@) --eval "(progn\
 	(require 'org)\
