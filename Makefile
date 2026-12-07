@@ -1,7 +1,10 @@
 ## Configuration
+### Path
 
 SITE_LISP       ?= ~/.config/emacs/lib/
 EPKG_REPOSITORY ?= ~/src/emacs/epkgs/
+
+### Lisp
 
 BABEL = $(filter-out config.org misc.org, $(wildcard *.org))
 HTML  = $(BABEL:.org=.html)
@@ -30,8 +33,15 @@ EMACS_ARGS  ?=
 EMACS_Q_ARG ?= -Q
 EMACS_BATCH ?= $(EMACS) $(EMACS_Q_ARG) --batch $(EMACS_ARGS) $(LOAD_PATH)
 
-DOMAIN      ?= stats.emacsmirror.org
+### Page
+
+DOMAIN       = stats.emacsmirror.org
 TARGET       = $(subst .,_,$(DOMAIN)):mirror
+
+PORT        ?= 4201
+SERVE_ARGS  ?= \#:port $(PORT)
+HOOT_SERVE  ?= guix shell guile-next guile-hoot -- \
+  guile -c '((@ (hoot web-server) serve) $(SERVE_ARGS))'
 
 RCLONE      ?= rclone
 RCLONE_ARGS ?= -v
@@ -39,15 +49,12 @@ RCLONE_ARGS ?= -v
 ## Usage
 
 help:
-	$(info )
-	$(info make babel        - evaluate code-blocks)
-	$(info make html         - generate html)
-	$(info make publish      - publish html)
-	$(info make clean        - remove html)
-	$(info )
-	$(info Public:  $(PUBLIC))
-	$(info Publish: $(PUBLISH_S3_URL))
-	@echo
+	$(info make babel          -- Evaluate code-blocks)
+	$(info make html           -- Generate html)
+	$(info make serve          -- Run local web server)
+	$(info make publish        -- Publish html)
+	$(info make clean          -- Remove html)
+	@true
 
 ## Targets
 
@@ -72,6 +79,9 @@ force:
 	(defun org-babel-check-evaluate (_) nil)\
 	(org-html-export-to-html))"
 	@rm -f $@~
+
+serve:
+	@$(HOOT_SERVE)
 
 publish:
 	@echo "Publishing to $(DOMAIN)..."
