@@ -1687,3 +1687,48 @@
 | zk                            |      1.0 | tag      | ad82465  |  10 | c7039f3  |   0 |
 | zombie-trellys-mode           |    0.2.1 | tag      | 9e99d44  |   2 | 3bc44d2  |   0 |
 | zone-tmux-clock               |    0.0.1 | tag      | f8158aa  |   2 | 549d3b8  |   0 |
+* Highest version tags
+#+name: highest-version
+#+begin_src emacs-lisp :post addheader('("" "#" "%"),*this*,'t)
+  (let ((zero  0)
+        (one   0)
+        (more  0)
+        (weird 0)
+        (none  0)
+        (all   0))
+    (dolist (pkg (epkgs nil [mirrored*]))
+      (cl-incf all)
+      (with-epkg-repository pkg
+        (if-let ((tag (magit-git-string "tag" "--sort=-v:refname")))
+            (if-let ((major (ignore-errors
+                              (car (version-to-list
+                                    (if (string-match "\\`[^0-9]*" tag)
+                                        (substring tag (match-end 0))
+                                      tag))))))
+                (pcase major
+                  (0 (cl-incf zero))
+                  (1 (cl-incf one))
+                  (_ (cl-incf more)))
+              (message "%-20s %s" (oref pkg name) tag)
+              (cl-incf weird))
+          (cl-incf none))))
+    (list (list 'zero  zero  (/ (* 100 zero)  all))
+          (list 'one   one   (/ (* 100 one)   all))
+          (list 'more  more  (/ (* 100 more)  all))
+          'hline
+          (list 'weird weird (/ (* 100 weird) all))
+          (list 'none  none  (/ (* 100 none)  all))
+          'hline
+          (list 'total all   (/ (* 100 all)   all))))
+#+end_src
+#+results: highest-version
+|       |    # |   % |
+|-------+------+-----|
+| zero  | 1925 |  26 |
+| one   | 1094 |  15 |
+| more  |  608 |   8 |
+|-------+------+-----|
+| weird |   40 |   0 |
+| none  | 3512 |  48 |
+|-------+------+-----|
+| total | 7179 | 100 |

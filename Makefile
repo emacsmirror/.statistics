@@ -7,7 +7,7 @@ MELPA_REPOSITORY ?= ~/src/emacs/elpa/melpa/
 
 ### Lisp
 
-BABEL = $(filter-out config.org misc.org versions.org, $(wildcard *.org))
+BABEL = $(filter-out config.org versions.org, $(wildcard *.org))
 HTML  = $(BABEL:.org=.html) versions.org
 
 DEPS   = borg
@@ -64,7 +64,7 @@ help:
 
 babel:          $(BABEL)
 babel-versions: versions.org
-babel-all:      $(BABEL) versions.org misc.org # but not config.org
+babel-all:      $(BABEL) versions.org # but not config.org
 html:           $(HTML)
 
 .FORCE:
