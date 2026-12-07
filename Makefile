@@ -1,13 +1,14 @@
 ## Configuration
 ### Path
 
-SITE_LISP       ?= ~/.config/emacs/lib/
-EPKG_REPOSITORY ?= ~/src/emacs/epkgs/
+SITE_LISP        ?= ~/.config/emacs/lib/
+EPKG_REPOSITORY  ?= ~/src/emacs/epkgs/
+MELPA_REPOSITORY ?= ~/src/emacs/elpa/melpa/
 
 ### Lisp
 
-BABEL = $(filter-out config.org misc.org, $(wildcard *.org))
-HTML  = $(BABEL:.org=.html)
+BABEL = $(filter-out config.org misc.org versions.org, $(wildcard *.org))
+HTML  = $(BABEL:.org=.html) versions.org
 
 DEPS   = borg
 DEPS  += closql
@@ -43,13 +44,16 @@ SERVE_ARGS  ?= \#:port $(PORT)
 HOOT_SERVE  ?= guix shell guile-next guile-hoot -- \
   guile -c '((@ (hoot web-server) serve) $(SERVE_ARGS))'
 
+GUIX_ENV    ?= guix shell mercurial --
 RCLONE      ?= rclone
 RCLONE_ARGS ?= -v
 
 ## Usage
 
 help:
-	$(info make babel          -- Evaluate code-blocks)
+	$(info make babel          -- Evaluate most code-blocks)
+	$(info make babel-versions -- Evaluate code-blocks in versions.org)
+	$(info make babel-all      -- Evaluate all code-blocks)
 	$(info make html           -- Generate html)
 	$(info make serve          -- Run local web server)
 	$(info make publish        -- Publish html)
@@ -58,15 +62,19 @@ help:
 
 ## Targets
 
-babel: $(BABEL)
-html:  $(HTML)
+babel:          $(BABEL)
+babel-versions: versions.org
+babel-all:      $(BABEL) versions.org misc.org # but not config.org
+html:           $(HTML)
 
 .FORCE:
 
 %.org: .FORCE
 	@echo "Updating $@..."
-	@$(EMACS_BATCH) $@ -l ".orgconfig.el" \
+	@$(GUIX_ENV) $(EMACS_BATCH) $@ -l ".orgconfig.el" \
 	--eval "(setq epkg-repository \"$(EPKG_REPOSITORY)\")" \
+	--eval "(setq package-build-directory \"$(MELPA_REPOSITORY)\")" \
+        --eval "(require 'package-build)" \
 	--eval "(setq org-confirm-babel-evaluate nil)" \
 	--funcall org-fold-show-all \
 	--funcall org-babel-execute-buffer \
@@ -75,7 +83,7 @@ html:  $(HTML)
 
 %.html: .FORCE
 	@echo "Generating $@..."
-	@$(EMACS_BATCH) $(subst html,org,$@) -l ".orgconfig.el" \
+	@$(GUIX_ENV) $(EMACS_BATCH) $(subst html,org,$@) -l ".orgconfig.el" \
 	--eval "(defun org-babel-check-evaluate (_) nil)" \
 	--funcall org-html-export-to-html
 	@rm -f $@~

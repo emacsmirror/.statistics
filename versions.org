@@ -1,0 +1,1689 @@
+#+TITLE: Version information sources
+:PREAMBLE:
+#+STARTUP: overview
+#+STARTUP: hideblocks
+#+STARTUP: noindent
+#+PROPERTY: header-args :results value table :noweb yes :exports results
+#+OPTIONS: broken-links:mark
+
+#+name: setup
+#+begin_src emacs-lisp :results silent
+  (require 'emir)
+
+  (defvar melpa-package-count nil)
+
+  (defun melpa-percentage (count)
+    (round (* (/ count melpa-package-count 1.0) 100)))
+
+  (defmacro melpa-query (where &optional no-percentage)
+    `(let ((n (caar (emacsql elisp-version-db
+                             [:select (funcall count *)
+                              :from package
+                              :where ,where]))))
+       ,(if no-percentage
+            'n
+          '(list n (melpa-percentage n)))))
+#+end_src
+
+#+name: addheader
+#+header: :var header='nil :var rows='nil :var nocount='nil
+#+begin_src elisp :hlines yes :results none
+  (epkg-add-org-header rows header nocount)
+#+end_src
+:END:
+* Collect data                                                     :noexport:
+#+begin_src emacs-lisp :results silent
+  (when (bound-and-true-p elisp-version-db)
+    (emacsql-close elisp-version-db))
+  (setq elisp-version-db (emacsql-sqlite-open nil))
+
+  (unless (emacsql-sqlite-list-tables elisp-version-db)
+    (emacsql elisp-version-db [:create-table package $S1]
+             [(name :not-null :primary-key)
+              tag-commit  tag-date  tag-version
+              lib-commit  lib-date  lib-version
+              head-commit head-date
+              url]))
+  (dolist-with-progress-reporter (name (package-recipe-recipes))
+      "Collecting versions..."
+    (condition-case err
+        (let* ((rcp (package-recipe-lookup name))
+               (default-directory (package-recipe--working-tree rcp))
+               (d (lambda (date)
+                    (and date
+                         (format-time-string
+                          "%F" (seconds-to-time date))))))
+          (when (file-directory-p default-directory)
+            (pcase-let
+                ((`(,tcommit ,tdate ,tversion) (package-build-tag-version rcp))
+                 (`(,lcommit ,ldate ,lversion) (package-build-header-version rcp))
+                 (`(,hcommit ,hdate) (package-build--select-commit
+                                      rcp
+                                      (if (cl-typep rcp 'package-hg-recipe)
+                                          "."
+                                        "HEAD")
+                                      t)))
+              (emacsql elisp-version-db
+                       [:insert-or-replace-into package :values $v1]
+                       (vector
+                        name
+                        tcommit (funcall d tdate) tversion
+                        lcommit (funcall d ldate) lversion
+                        hcommit (funcall d hdate)
+                        (oref rcp url))))))
+      (error (message "Error processing %s: %S" name err))))
+
+  (setq melpa-package-count
+        (caar (emacsql elisp-version-db
+                       [:select (funcall count *) :from package])))
+#+end_src
+
+* Release sources (overview)
+#+begin_src emacs-lisp :post addheader('("source" "cnt" "%"),*this*,'t)
+  `(("tag"     ,@(melpa-query (notnull tag-version)))
+    ("lib"     ,@(melpa-query (notnull lib-version)))
+    hline
+    ("neither" ,@(melpa-query (and (isnull tag-version) (isnull lib-version))))
+    hline
+    ("total"   ,melpa-package-count 100))
+#+end_src
+#+results:
+| source  |  cnt |   % |
+|---------+------+-----|
+| tag     | 3382 |  54 |
+| lib     | 5499 |  88 |
+|---------+------+-----|
+| neither |  433 |   7 |
+|---------+------+-----|
+| total   | 6230 | 100 |
+
+* Release sources (consistency)
+#+begin_src emacs-lisp :post addheader('("tag" "lib" "compare" "cnt" "%"),*this*,'t)
+  (let ((t=l 0)
+        (t>l 0)
+        (t<l 0))
+    (pcase-dolist
+        (`(,name ,tag ,lib)
+         (emacsql elisp-version-db
+                  [:select [name tag-version lib-version]
+                   :from package
+                   :where (and (notnull tag-version)
+                               (notnull lib-version))]))
+      (cond ((version< tag lib) (cl-incf t<l))
+            ((version< lib tag) (cl-incf t>l))
+            (t                  (cl-incf t=l))))
+    `(("✓" "✓" "tag = lib" ,t=l ,(melpa-percentage t=l))
+      ("✓" "✗" "n/a" ,@(melpa-query (and (notnull tag-version)
+                                         (isnull  lib-version))))
+      ("✗" "✓" "n/a" ,@(melpa-query (and (isnull  tag-version)
+                                         (notnull lib-version))))
+      hline
+      ("✓" "✓" "tag > lib" ,t>l ,(melpa-percentage t>l))
+      ("✓" "✓" "tag < lib" ,t<l ,(melpa-percentage t<l))
+      hline
+      ("✗" "✗" "n/a" ,@(melpa-query (and (isnull  tag-version)
+                                         (isnull  lib-version))))
+      hline
+      ("" "" "total" ,melpa-package-count 100)))
+#+end_src
+#+results:
+| tag | lib | compare   |  cnt |   % |
+|-----+-----+-----------+------+-----|
+| ✓   | ✓   | tag = lib | 2099 |  34 |
+| ✓   | ✗   | n/a       |  298 |   5 |
+| ✗   | ✓   | n/a       | 2415 |  39 |
+|-----+-----+-----------+------+-----|
+| ✓   | ✓   | tag > lib |  609 |  10 |
+| ✓   | ✓   | tag < lib |  376 |   6 |
+|-----+-----+-----------+------+-----|
+| ✗   | ✗   | n/a       |  433 |   7 |
+|-----+-----+-----------+------+-----|
+|     |     | total     | 6230 | 100 |
+
+* Tag version greater than header version
+#+begin_src emacs-lisp :post addheader('("name" "tag" "lib"),*this*)
+  (seq-keep (pcase-lambda (`(,name ,tag-version ,lib-version))
+              (and (version< lib-version tag-version)
+                   (list name tag-version lib-version)))
+            (emacsql elisp-version-db
+                     [:select [name tag-version lib-version]
+                      :from package
+                      :where (and (notnull tag-version)
+                                  (notnull lib-version))]))
+#+end_src
+#+results:
+| name (609)                               |          tag |          lib |
+|------------------------------------------+--------------+--------------|
+| abridge-diff                             |          0.1 |        0.0.4 |
+| ac-clang                                 |        2.1.3 |        1.1.0 |
+| ac-octave                                |          0.7 |          0.6 |
+| ac-slime                                 |          0.8 |          0.1 |
+| ace-flyspell                             |        0.1.3 |        0.1.2 |
+| ace-isearch                              |        1.0.1 |          1.0 |
+| ace-jump-helm-line                       |        0.5.0 |        0.4.0 |
+| ace-pinyin                               |        0.2.5 |          0.2 |
+| act-mode                                 |          1.1 |          1.0 |
+| add-node-modules-path                    |        1.3.1 |          1.0 |
+| ado-mode                                 |       16.1.4 |     1.19.5.2 |
+| agenix                                   |          1.3 |          0.1 |
+| ai-code                                  |        1.900 |         1.91 |
+| airline-themes                           |          1.8 |          1.7 |
+| alabaster-themes                         |        2.1.1 |        2.1.0 |
+| alectryon                                |        2.0.0 |          0.1 |
+| alert                                    |          1.3 |          1.2 |
+| amd-mode                                 |          2.8 |          2.7 |
+| annalist                                 |        1.0.1 |          1.0 |
+| annotate                                 |        1.4.3 |        0.4.7 |
+| ansible                                  |        0.4.3 |        0.4.1 |
+| ansible-vault                            |        0.6.1 |        0.3.5 |
+| anyins                                   |        0.1.1 |        0.1.0 |
+| anzu                                     |         0.67 |         0.66 |
+| apib-mode                                |          0.8 |          0.4 |
+| arxiv-mode                               |        0.4.0 |        0.3.2 |
+| asm-blox                                 |        0.4.1 |        0.0.1 |
+| astro-ts-mode                            |        3.0.2 |        3.0.1 |
+| attrap                                   |          1.2 |          0.2 |
+| auto-complete-sage                       |        0.0.5 |        0.0.3 |
+| auto-package-update                      |        1.6.1 |          1.6 |
+| auto-sort-mode                           |        0.1.4 |          0.1 |
+| auto-sudoedit                            |        1.1.2 |        1.0.0 |
+| autobuild                                |          2.0 |        0.2.3 |
+| avy-embark-collect                       |          1.2 |          0.3 |
+| avy-migemo                               |        0.3.2 |          0.3 |
+| babel                                    |          1.7 |          1.4 |
+| base16-theme                             |          3.2 |          3.0 |
+| base32                                   |          1.1 |          0.2 |
+| beacon                                   |        1.3.4 |        1.3.3 |
+| beginend                                 |        2.4.0 |        2.0.1 |
+| binclock                                 |         1.12 |         1.11 |
+| bind-map                                 |        1.1.1 |        1.1.0 |
+| bluesound                                |          0.3 |          0.1 |
+| bnf-mode                                 |        0.4.5 |        0.4.4 |
+| boxes                                    |        2.3.1 |          0.0 |
+| boxquote                                 |        2.4.1 |          2.3 |
+| bug-reference-github                     |        1.0.0 |        0.1.0 |
+| bury-successful-compilation              |        0.1.2 | 0.0.20140308 |
+| button-lock                              |        1.0.2 |        1.0.0 |
+| calfw                                    |          2.0 |          1.6 |
+| camcorder                                |          1.0 |          0.2 |
+| cbm                                      |          0.6 |          0.3 |
+| cern-ldap                                |        0.0.5 |        0.0.1 |
+| cfn-mode                                 |        1.0.5 |        1.0.4 |
+| cframe                                   |          1.0 |          0.5 |
+| cg                                       |        1.5.1 |        0.4.0 |
+| chatwork                                 |          0.3 |          0.1 |
+| choice-program                           |       0.16.1 |       0.16.0 |
+| chroma                                   |        1.1.0 |        1.0.0 |
+| chronometrist                            |       0.10.0 |        0.9.0 |
+| chronometrist-key-values                 |       0.10.0 |        0.1.0 |
+| cilk-mode                                |        0.3.1 |        0.2.1 |
+| citar-embark                             |        1.4.0 |          1.0 |
+| clipetty                                 |          0.1 |        0.0.2 |
+| clockodo                                 |        0.8.0 |          0.7 |
+| clojure-essential-ref                    |        0.1.1 |        0.1.0 |
+| clojure-essential-ref-nov                |        0.1.1 |        0.1.0 |
+| codex-cli                                |        0.2.1 |        0.1.3 |
+| color-theme-sanityinc-solarized          |         2.29 |          1.1 |
+| company-ansible                          |        0.8.0 |        0.7.1 |
+| company-coq                              |        1.0.1 |          1.0 |
+| company-irony                            |        1.1.1 |        1.1.0 |
+| company-maxima                           |        0.8.1 |        0.7.6 |
+| company-ngram                            |        0.8.0 |        0.0.1 |
+| company-quickhelp                        |        2.3.0 |        2.2.0 |
+| company-terraform                        |          1.3 |          1.0 |
+| company-wordfreq                         |        0.1.2 |        0.1.0 |
+| concurrent                               |        0.5.1 |        0.5.0 |
+| consult-eglot-embark                     |        0.5.0 |          0.4 |
+| consult-gh                               |          3.0 |          0.1 |
+| consult-gh-embark                        |          3.0 |          0.1 |
+| consult-tex                              |        0.4.0 |          0.1 |
+| contextual                               |        1.0.1 |        1.0.0 |
+| counsel-edit-mode                        |        0.6.1 |          0.6 |
+| cpputils-cmake                           |          5.5 |        0.5.8 |
+| crc                                      |        1.1.2 |        1.0.0 |
+| creds                                    |      0.0.6.1 |        0.0.4 |
+| cubicle-mode                             |        1.2.0 |          0.2 |
+| dash-functional                          |       2.20.0 |        1.3.0 |
+| dashboard-ls                             |        0.3.0 |        0.2.2 |
+| decide                                   |       0.10.0 |          0.9 |
+| define-it                                |        0.2.5 |        0.2.4 |
+| deflate                                  |        0.0.5 |        0.0.4 |
+| deno-fmt                                 |        0.2.0 |        0.1.0 |
+| desktop+                                 |          0.2 |        0.1.1 |
+| desktop-environment                      |        0.5.0 |        0.4.0 |
+| dianyou                                  |        0.0.3 |        0.0.2 |
+| difflib                                  |        0.3.8 |        0.3.7 |
+| dimmer                                   |        0.4.3 |        0.4.2 |
+| dired-atool                              |        1.3.0 |        1.2.0 |
+| dired-efap                               |        0.8.1 |          0.8 |
+| dired-gitignore                          |        0.2.0 |        0.1.0 |
+| dired-icon                               |          0.5 |          0.4 |
+| dired-rsync                              |          0.7 |          0.6 |
+| dired-rsync-transient                    |          0.7 |          0.6 |
+| dired-toggle                             |        0.1.5 |          0.1 |
+| dist-file-mode                           |        1.0.0 |        0.9.0 |
+| dix-evil                                 |        0.4.1 |        0.1.0 |
+| docopt                                   |        0.1.3 |        0.1.0 |
+| dot-env                                  |        1.0.1 |        1.0.0 |
+| doxymin                                  |        0.0.4 |        0.0.3 |
+| drupal-mode                              |        0.8.1 |        0.1.0 |
+| dune                                     |       3.24.1 |          1.0 |
+| ebdb-mua-sidecar                         |        1.9.2 |        0.1.0 |
+| ebib                                     |       2.51.1 |         2.51 |
+| ebib-sidecar                             |        1.9.2 |        1.1.0 |
+| eca                                      |        0.9.1 |        0.0.1 |
+| edit-server                              |         1.16 |         1.14 |
+| edna-theme                               |        0.2.6 |        0.2.1 |
+| edts                                     |        1.2.0 |      0.0.0.0 |
+| eg                                       |          1.2 |          1.1 |
+| egg                                      |        1.1.4 |        1.1.3 |
+| egison-mode                              |        5.1.0 |        0.3.0 |
+| ekg-agent                                |        0.9.1 |        0.0.1 |
+| el-fetch                                 |        4.0.0 |        3.3.0 |
+| el-get                                   |          5.2 |          4.1 |
+| elcouch                                  |       0.11.0 |       0.10.0 |
+| eldc                                     |        0.5.0 |        0.4.0 |
+| eldoc-eval                               |          1.1 |          0.2 |
+| electric-operator                        |          2.1 |          0.1 |
+| elfeed-autotag                           |        0.1.2 |        0.1.1 |
+| elfeed-curate                            |        0.3.1 |        0.2.1 |
+| elfeed-protocol                          |        1.0.0 |        0.3.2 |
+| elisp-slime-nav                          |         0.10 |          0.1 |
+| ellama                                   |       1.31.0 |       1.22.0 |
+| elot                                     |        2.1.0 |        2.0.0 |
+| elscreen-tab                             |        1.1.0 |        1.0.0 |
+| emms-mode-line-cycle                     |        0.2.5 |        0.2.4 |
+| emms-player-simple-mpv                   |        0.4.0 |        0.1.0 |
+| emoji-cheat-sheet-plus                   |        1.2.2 |        1.2.1 |
+| enh-ruby-mode                            |     20191111 |        1.2.0 |
+| erc-scrolltoplace                        |        0.1.0 |        0.0.1 |
+| erc-twitch                               |          1.1 |          1.0 |
+| ergoemacs-mode                           |    5.22.2.23 |   5.16.10.12 |
+| erlang-ts                                |          0.4 |          0.2 |
+| ert-runner                               |        0.8.0 |        0.7.0 |
+| ess-R-data-view                          |          1.0 |          0.1 |
+| ess-smart-underscore                     |         0.81 |         0.79 |
+| ess-view-data                            |          1.4 |          1.3 |
+| evil-anzu                                |          0.3 |          0.2 |
+| evil-replace-with-char                   |        1.0.0 |        0.0.1 |
+| evil-ruby-text-objects                   |        0.2.0 |          0.1 |
+| evil-string-inflection                   |        1.0.1 |        0.0.1 |
+| evil-surround                            |        1.1.1 |        1.0.3 |
+| evil-terminal-cursor-changer             |        0.0.5 |        0.0.4 |
+| evil-tutor                               |          1.0 |          0.1 |
+| evil-tutor-sc                            |          2.2 |          0.1 |
+| evil-visualstar                          |        0.2.0 |        0.1.0 |
+| ewal                                     |        0.2.1 |          0.2 |
+| ewal-doom-themes                         |        0.2.1 |          0.1 |
+| ewal-spacemacs-themes                    |        0.2.1 |          0.1 |
+| exato                                    |        1.0.0 |        0.0.1 |
+| exec-path-from-shell                     |          2.3 |          2.2 |
+| execline                                 |          1.1 |          0.1 |
+| expenses                                 |        0.2.0 |        0.1.0 |
+| exsqlaim-mode                            |        0.0.2 |        0.0.1 |
+| fabric                                   |        0.2.0 |          0.1 |
+| fancy-narrow                             |        0.9.5 |        0.9.4 |
+| faust-mode                               |          0.6 |          0.2 |
+| finito                                   |        0.5.0 |        0.2.0 |
+| fj                                       |         0.37 |         0.35 |
+| flatbuffers-mode                         |          0.3 |          0.2 |
+| flycheck-cfn                             |        1.0.2 |        1.0.1 |
+| flycheck-checkbashisms                   |          1.5 |          1.2 |
+| flycheck-gometalinter                    |        0.1.4 |        0.1.0 |
+| flycheck-grammalecte                     |          2.6 |          2.3 |
+| flycheck-indent                          |        1.0.0 |        0.0.1 |
+| flycheck-indicator                       |        1.1.1 |          1.1 |
+| flycheck-kotlin                          |          0.4 |          0.1 |
+| flycheck-phpstan                         |       0.10.0 |        0.8.2 |
+| flycheck-pycheckers                      |         0.16 |       0.11.0 |
+| flycheck-ycmd                            |          1.2 |          0.1 |
+| flymake-coffee                           |         0.12 |          0.1 |
+| flymake-haml                             |          0.8 |          0.1 |
+| flymake-phpstan                          |       0.10.0 |        0.8.2 |
+| flymake-ruby                             |          0.8 |          0.1 |
+| fpga                                     |        0.3.0 |        0.2.0 |
+| free-keys                                |        1.0.0 |          0.1 |
+| fsharp-mode                              |          2.0 |       1.9.14 |
+| fstar-mode                               |      0.9.4.0 |          0.4 |
+| fzf                                      |          0.2 |        0.0.2 |
+| gams-mode                                |          7.1 |         6.14 |
+| gather                                   |        1.3.0 |        1.1.1 |
+| geben-helm-projectile                    |        0.0.4 |        0.0.3 |
+| geiser-gauche                            |         0.14 |        0.0.2 |
+| geiser-kawa                              |         0.14 |        0.0.1 |
+| gh-notify                                |        2.1.8 |        2.1.0 |
+| git-attr                                 |        1.0.0 |        0.0.3 |
+| git-command                              |        0.2.0 |          0.1 |
+| github-clone                             |          0.2 |          0.1 |
+| gitlab                                   |        0.8.0 |        0.6.0 |
+| gitlab-pipeline                          |        1.1.0 |        1.0.0 |
+| glass-tty-theme                          |        1.0.1 |        1.0.0 |
+| gleam-ts-mode                            |        1.0.0 |        0.1.0 |
+| gnome-screencast                         |          1.4 |          1.2 |
+| gnus-summary-repo                        |        1.0.0 |          0.1 |
+| go-tag                                   |        1.1.1 |        1.1.0 |
+| golden-ratio                             |          1.0 |        0.0.3 |
+| google-this                              |         1.12 |         1.10 |
+| google-translate                         |       0.12.0 |      0.11.18 |
+| gotest                                   |       0.16.0 |        0.7.0 |
+| govc                                     |       0.55.1 |       0.16.0 |
+| gradle-mode                              |        0.5.5 |        0.5.3 |
+| grails                                   |        0.5.1 |        0.4.1 |
+| graphene-meta-theme                      |        0.0.6 |        0.0.5 |
+| green-is-the-new-black-theme             |        1.0.0 |        0.0.6 |
+| gruvbox-theme                            |       1.30.2 |       1.30.1 |
+| gscholar-bibtex                          |        0.3.3 |        0.3.1 |
+| gtk-variant                              |        1.0.4 |        1.0.3 |
+| halloweenie-theme                        |        0.1.1 |        0.1.0 |
+| hatty                                    |        1.3.0 |        0.1.0 |
+| heaven-and-hell                          |        0.0.5 |        0.0.1 |
+| helm-books                               |        1.0.1 |          1.0 |
+| helm-dash                                |        1.3.0 |          1.1 |
+| helm-descbinds                           |         1.13 |         1.12 |
+| helm-evil-markers                        |        1.0.0 |          0.1 |
+| helm-ext                                 |        0.1.2 |        0.1.0 |
+| helm-firefox                             |          1.3 |          1.1 |
+| helm-gitlab                              |        0.8.0 |        0.1.0 |
+| helm-hayoo                               |        0.0.5 |        0.0.3 |
+| helm-mode-manager                        |        1.0.0 |          0.1 |
+| helm-org-multi-wiki                      |        0.4.0 |        0.3.6 |
+| helm-org-ql                              |       0.8.10 |        0.6.2 |
+| helm-proc                                |        0.0.5 |        0.0.4 |
+| helm-raindrop                            |        0.2.0 |        0.1.0 |
+| helm-sage                                |        0.0.4 |        0.0.3 |
+| hercules                                 |        0.3.1 |          0.3 |
+| hfst-mode                                |        0.4.0 |        0.3.0 |
+| historyf                                 |        0.0.9 |        0.0.8 |
+| hy-mode                                  |        1.0.4 |          1.0 |
+| hydandata-light-theme                    |        0.9.0 |          0.2 |
+| hyperbole                                |        9.0.1 |        9.0.0 |
+| hyperdrive                               |        0.5.2 |          0.5 |
+| hyperkitty                               |        0.0.2 |        0.0.1 |
+| icsql                                    |          0.8 |          0.4 |
+| idle-highlight-in-visible-buffers-mode   |        0.2.0 |        0.0.1 |
+| ido-at-point                             |        1.0.0 |        0.0.5 |
+| ido-grid-mode                            |        1.1.5 |        1.0.1 |
+| import-js                                |        3.0.0 |          0.1 |
+| importmagic                              |          1.1 |          1.0 |
+| indent-guide                             |     20160630 |        2.3.1 |
+| indent-lint                              |        1.0.0 |        0.0.1 |
+| indium                                   |        2.1.7 |        2.1.4 |
+| inf-elixir                               |        2.3.0 |        2.1.2 |
+| inferior-islisp                          |        0.3.1 |        0.2.0 |
+| inflections                              |          2.6 |          1.1 |
+| instapaper                               |        0.9.5 |          0.8 |
+| iota                                     |        1.0.2 |        1.0.0 |
+| islisp-mode                              |        0.3.1 |        0.2.0 |
+| iso-639                                  |        1.1.0 |          1.0 |
+| ivy-bibtex                               |        2.0.0 |        1.0.1 |
+| ivy-gitlab                               |        0.8.0 |        0.1.0 |
+| jal                                      |        2.0.1 |        2.0.0 |
+| jetbrains                                |        0.0.2 |        0.0.1 |
+| jpop                                     |        3.2.3 |        1.0.0 |
+| jq-mode                                  |        0.5.0 |        0.4.1 |
+| js2-closure                              |        2.2.1 |          2.0 |
+| jsdoc                                    |        0.3.0 |          0.2 |
+| json-navigator                           |        1.0.0 |        0.1.1 |
+| json-process-client                      |        0.2.0 |        0.1.0 |
+| json-reformat                            |        0.0.7 |        0.0.6 |
+| json-rpc-server                          |        0.3.1 |        0.3.0 |
+| jsonnet-mode                             |        0.1.3 |        0.0.1 |
+| julia-repl                               |        1.5.2 |        1.5.1 |
+| just-mode                                |        0.1.9 |        0.1.0 |
+| just-ts-mode                             |        0.1.9 |        0.1.0 |
+| justl                                    |         0.14 |         0.13 |
+| k8s-mode                                 |        0.2.0 |        0.1.0 |
+| kaomel                                   |        1.0.0 |        0.0.6 |
+| keepass-mode                             |        0.0.5 |        0.0.4 |
+| key-chord                                |        0.8.2 |        0.7.1 |
+| khalel                                   |       0.1.16 |       0.1.13 |
+| khardel                                  |        2.0.0 |        0.1.0 |
+| khoj                                     |      1.42.10 |       1.42.8 |
+| klondike                                 |        1.2.0 |          1.0 |
+| ksp-mode                                 |        0.1.1 |          0.1 |
+| kubel                                    |          3.0 |          1.0 |
+| kubernetes                               |       0.19.0 |       0.18.0 |
+| kubernetes-evil                          |       0.19.0 |       0.18.0 |
+| kurecolor                                |        1.7.1 |        1.7.0 |
+| lacquer                                  |        1.2.2 |          1.0 |
+| lambdapi-mode                            |        3.0.0 |        1.1.0 |
+| languagetool                             |        1.3.1 |        0.0.1 |
+| latex-extra                              |         1.14 |         1.13 |
+| lazy-ruff                                |        0.3.1 |        0.2.4 |
+| lcb-mode                                 |        0.1.1 |        0.1.0 |
+| leaf-keywords                            |        1.1.0 |        1.0.0 |
+| ledger-import                            |        1.1.0 |        0.1.0 |
+| leetcode                                 |       0.1.28 |       0.1.27 |
+| lem                                      |         0.25 |         0.23 |
+| leuven-theme                             |      2.6.213 |        1.2.0 |
+| libelcouch                               |       0.11.0 |        0.9.0 |
+| liberime                                 |     0.0.10.1 |        0.0.6 |
+| libmpdel                                 |        2.1.0 |        1.0.0 |
+| linguistic                               |          0.2 |          0.1 |
+| lisp-chat                                |       0.10.0 |        0.8.0 |
+| list-utils                               |        0.4.7 |        0.4.6 |
+| literate-elisp                           |          0.8 |        0.2.0 |
+| litex-mode                               |        0.3.0 |          0.1 |
+| live-py-mode                             |       4.13.3 |       4.13.0 |
+| lively                                   |          0.2 |          0.1 |
+| load-relative                            |        1.3.2 |        1.3.1 |
+| logito                                   |        0.2.0 |          0.1 |
+| lox-mode                                 |          1.3 |          1.0 |
+| lsp-focus                                |        1.0.1 |        1.0.0 |
+| lsp-jedi                                 |        1.2.2 |        0.0.1 |
+| lsp-latex                                |       3.11.0 |       3.10.1 |
+| lsp-metals                               |        1.2.0 |        1.0.0 |
+| lsp-python-ms                            |        0.7.3 |        0.7.2 |
+| lsp-sonarlint                            |        0.1.0 |        0.0.1 |
+| magic-filetype                           |        0.3.0 |        0.2.0 |
+| magit-find-file                          |        2.1.0 |        2.0.1 |
+| magit-todos                              |        1.8.1 |          1.8 |
+| markdown-soma                            |        0.4.0 |        0.3.1 |
+| marshal                                  |        0.9.1 |        0.8.2 |
+| mastodon                                 |       2.0.17 |       2.0.15 |
+| math-preview                             |        5.1.1 |        4.0.3 |
+| maxima                                   |        0.8.1 |        0.7.6 |
+| melpa-upstream-visit                     |        1.0.0 |          0.5 |
+| merlin                                   |          4.1 |          3.0 |
+| merlin-ac                                |          4.1 |          0.1 |
+| merlin-company                           |          4.1 |          0.1 |
+| merlin-iedit                             |          4.1 |          0.1 |
+| meson-mode                               |          0.4 |          0.2 |
+| migemo                                   |        1.9.2 |        1.9.1 |
+| mindstream                               |          2.0 |          1.0 |
+| mini-modeline                            | 20200408.729 |          0.1 |
+| mocha-snippets                           |        2.0.0 |        0.1.0 |
+| mocker                                   |        0.5.0 |        0.3.1 |
+| monkeytype                               |        0.1.5 |        0.1.3 |
+| mood-line                                |        3.1.1 |        3.1.0 |
+| most-used-words                          |          0.2 |          0.1 |
+| mowedline                                |        3.3.0 |          0.7 |
+| mpdel                                    |        2.1.1 |        1.0.0 |
+| msvc                                     |        1.4.3 |        1.0.0 |
+| mu4e-views                               |          0.8 |          0.3 |
+| mu4easy                                  |        1.4.1 |          1.0 |
+| multi-line                               |        0.1.6 |        0.1.4 |
+| multi-web-mode                           |        0.2.1 |          0.1 |
+| nasm-mode                                |        1.2.0 |        1.1.1 |
+| navigel                                  |        1.1.0 |        0.1.0 |
+| ncl-mode                                 |         0.99 |         0.98 |
+| nemerle                                  |          1.2 |          0.2 |
+| neon-mode                                |        1.3.0 |        1.1.0 |
+| nerd-icons-corfu                         |        1.0.0 |        0.3.0 |
+| neuron-mode                              |          1.0 |          0.1 |
+| nikki                                    |        0.0.6 |        0.0.5 |
+| noir-mode                                |        1.0.0 |        0.0.2 |
+| non-edit-mode                            |        0.2.0 |        0.1.0 |
+| nvm                                      |        1.0.0 |        0.3.0 |
+| ob-ada-spark                             |        1.3.0 |        1.0.0 |
+| ob-async                                 |        1.0.0 |          0.1 |
+| ob-athena                                |        2.2.5 |        2.1.0 |
+| ob-blockdiag                             | 20170728.113 | 20170501.112 |
+| ob-http                                  |        0.2.0 |        0.0.1 |
+| ob-napkin                                |         0.10 |          0.9 |
+| ob-raku                                  |        1.0.2 |        1.0.0 |
+| ob-uart                                  |        0.1.0 |        0.0.1 |
+| obfusurl                                 |          2.2 |          2.1 |
+| obsidian                                 |        2.0.0 |        1.1.8 |
+| ocamlformat                              |       0.29.0 |       0.15.0 |
+| occult                                   |        1.2.0 |        0.1.0 |
+| olc                                      |        1.5.1 |          1.0 |
+| omni-tags                                |        0.1.2 |        0.1.1 |
+| omnisharp                                |          4.2 |            1 |
+| opencl-c-mode                            |          2.0 |          1.0 |
+| opensource                               |        0.2.0 |        0.1.0 |
+| org-alert                                |        0.3.0 |        0.1.0 |
+| org-auto-tangle                          |        0.7.0 |        0.6.0 |
+| org-bookmark-heading                     |        1.3.2 |        1.3.1 |
+| org-cite-overlay-sidecar                 |        1.1.1 |        1.0.0 |
+| org-d20                                  |          0.6 |          0.5 |
+| org-gcal                                 |        0.4.3 |        0.4.1 |
+| org-generate                             |        1.0.0 |        0.0.1 |
+| org-jira                                 |        4.4.2 |        4.3.3 |
+| org-journal-tags                         |        0.4.0 |        0.1.0 |
+| org-ml                                   |        6.0.2 |        6.0.0 |
+| org-projectile-helm                      |        3.1.0 |        0.0.0 |
+| org-ql                                   |       0.8.10 |          0.8 |
+| org-roam-bibtex                          |        0.6.2 |        0.6.1 |
+| org-roam-ql-ql                           |          0.2 |        0.1.1 |
+| org-roam-timeline                        |          1.0 |        0.1.0 |
+| org-runbook                              |          1.2 |          1.1 |
+| org-sql                                  |        4.0.0 |        1.1.1 |
+| org-starter-swiper                       |       0.2.10 |        0.1.1 |
+| org-table-sticky-header                  |        0.1.1 |        0.1.0 |
+| org-tempus                               |        0.0.2 |        0.0.1 |
+| org-timeline                             |        0.4.0 |        0.3.0 |
+| org-tracktable                           |        0.3.1 |          0.1 |
+| org-transform-tree-table                 |        0.1.2 |        0.1.0 |
+| org-visibility                           |       1.1.12 |          1.0 |
+| orgbox                                   |        0.5.0 |        0.1.0 |
+| orgtbl-show-header                       |        1.0.0 |          0.1 |
+| orthodox-christian-new-calendar-holidays |        1.3.3 |        1.3.2 |
+| osx-trash                                |        0.2.2 |          0.2 |
+| outshine                                 |        3.0.1 |          2.1 |
+| ox-bb                                    |        0.0.2 |        0.0.1 |
+| ox-epub                                  |          0.3 |        0.1.0 |
+| ox-haunt                                 |          0.2 |          0.1 |
+| ox-hugo                                  |       0.12.2 |       0.12.1 |
+| ox-wk                                    |        0.3.0 |          0.2 |
+| p-search                                 |        1.0.0 |        0.1.0 |
+| package+                                 |        1.4.0 |        1.1.0 |
+| pandoc-mode                              |       2.90.2 |         2.90 |
+| parsec                                   |        0.1.4 |        0.1.3 |
+| password-store-menu                      |        1.2.1 |        1.1.0 |
+| password-store-otp                       |        0.1.5 |        0.1.0 |
+| pcache                                   |        0.5.1 |        0.4.2 |
+| persist-state                            |        0.5.0 |          0.4 |
+| phi-search                               |     20160630 |        2.2.2 |
+| php-cs-fixer                             |        2.1.1 |        2.1.0 |
+| php-mode                                 |       1.27.0 |       1.26.1 |
+| php-quickhelp                            |        0.5.5 |        0.5.4 |
+| phpstan                                  |       0.10.0 |        0.8.2 |
+| pillar                                   |        1.0.0 |          0.1 |
+| pinyin-isearch                           |        1.7.1 |        1.7.0 |
+| pinyin-search                            |        1.1.0 |        1.0.0 |
+| pkl-mode                                 |        1.0.3 |        1.0.0 |
+| plantuml-mode                            |        1.9.0 |        1.8.0 |
+| platformio-mode                          |        0.3.0 |        0.1.0 |
+| play-routes-mode                         |          1.0 |          0.1 |
+| pomm                                     |        0.2.0 |        0.1.4 |
+| ponylang-mode                            |        0.6.0 |        0.5.3 |
+| pophint                                  |        1.5.0 |        1.3.1 |
+| popup                                    |        0.5.9 |        0.5.8 |
+| pr-review                                |        0.2.0 |          0.1 |
+| prefab                                   |        0.1.1 |          0.1 |
+| prism                                    |        0.3.5 |        0.3.4 |
+| private-comments-mode                    |        1.0.0 |        0.1.2 |
+| prodigy                                  |        1.0.0 |        0.7.0 |
+| project-butler                           |        0.4.1 |        0.4.0 |
+| projectile-git-autofetch                 |        0.1.2 |        0.1.0 |
+| projectile-ripgrep                       |        0.4.0 |        0.3.0 |
+| projectile-sift                          |        0.2.0 |        0.1.0 |
+| prop-menu                                |        0.1.2 |        0.1.1 |
+| protobuf-mode                            |         35.1 |          0.3 |
+| psci                                     |        0.0.6 |        0.0.4 |
+| puppet-mode                              |          0.4 |          0.3 |
+| pure-light-theme                         |        1.0.1 |        1.0.0 |
+| pycarddavel                              |        1.0.1 |          0.1 |
+| pygn-mode                                |        0.6.3 |        0.6.0 |
+| pyim-wbdict                              |        0.3.0 |        0.2.0 |
+| python-environment                       |        0.0.2 |        0.0.1 |
+| python-insert-docstring                  |          2.2 |          1.1 |
+| python-x                                 |          1.0 |          0.1 |
+| qml-mode                                 |          0.4 |          0.3 |
+| qt-pro-mode                              |        1.0.1 |        1.0.0 |
+| quasi-monochrome-theme                   |          1.2 |          1.0 |
+| quelpa                                   |          1.0 |        0.0.1 |
+| quiz                                     |          1.7 |          1.5 |
+| railscasts-reloaded-theme                |        2.1.0 |        0.1.0 |
+| rainbow-blocks                           |        1.0.0 |          0.1 |
+| rbtagger                                 |        0.5.1 |        0.3.4 |
+| real-auto-save                           |       26.1.0 |          0.4 |
+| recently                                 |        0.2.0 |          0.1 |
+| redprl                                   |        0.1.0 |        0.0.1 |
+| repeatable-motion                        |          0.2 |          0.0 |
+| repo-grep                                |       1.11.0 |        1.5.1 |
+| request-deferred                         |        0.3.2 |        0.2.0 |
+| resize-window                            |          0.7 |        0.1.0 |
+| retraction-viewer-section                |        1.0.6 |        1.0.0 |
+| reverse-im                               |        0.0.8 |        0.0.7 |
+| rib-mode                                 |        1.0.2 |          1.0 |
+| rinari                                   |         2.11 |          2.1 |
+| ripgrep                                  |        0.4.0 |        0.3.0 |
+| romkan                                   |        1.0.0 |        0.1.1 |
+| rubik                                    |          1.2 |          1.0 |
+| rubocopfmt                               |        0.5.1 |        0.4.1 |
+| ruby-compilation                         |         2.11 |         0.17 |
+| russian-techwriter                       |        1.0.2 |        0.0.2 |
+| rust-mode                                |        1.0.6 |        1.0.5 |
+| rust-playground                          |          0.3 |        0.2.1 |
+| rustic                                   |          3.5 |          3.4 |
+| sass-mode                                |       3.0.18 |       3.0.16 |
+| sbt-mode                                 |        2.0.0 |          0.2 |
+| scala-mode                               |        1.1.0 |         0.23 |
+| selcand                                  |          2.0 |        0.0.3 |
+| select-themes                            |        0.1.4 |        0.1.3 |
+| selectric-mode                           |        1.4.2 |        1.3.2 |
+| seml-mode                                |        1.6.0 |        1.0.0 |
+| sesman                                   |        0.3.4 |        0.3.2 |
+| sexy-monochrome-theme                    |          3.1 |          3.0 |
+| shackle                                  |        1.0.4 |        1.0.3 |
+| shm                                      |       1.0.20 |        1.0.2 |
+| shroud                                   |        1.105 |         1.15 |
+| shut-up                                  |        0.3.3 |        0.3.2 |
+| signel                                   |        0.1.1 |        0.1.0 |
+| simulacrum                               |        1.1.0 |        0.1.0 |
+| skeletor                                 |        1.6.1 |        1.4.1 |
+| sleek-modeline                           |        1.1.0 |          1.0 |
+| slstats                                  |         1.11 |         1.10 |
+| sly-asdf                                 |        0.3.0 |          0.1 |
+| smartscan                                |        1.0.0 |          0.3 |
+| smooth-scroll                            |          1.3 |          1.2 |
+| snapshot-timemachine-rsnapshot           |          0.4 |          0.2 |
+| soccer                                   |        1.6.2 |        1.2.0 |
+| sotclojure                               |        1.3.1 |          1.2 |
+| spacemacs-theme                          |          0.3 |          0.2 |
+| sql-impala                               |          1.2 |          1.0 |
+| sql-presto                               |        1.0.4 |        1.0.0 |
+| sqlite3                                  |         0.18 |         0.17 |
+| srefactor                                |          0.5 |          0.3 |
+| srfi                                     |          0.3 |        0.1.0 |
+| stan-mode                                |       10.2.0 |        9.2.0 |
+| stan-snippets                            |       10.2.0 |        9.2.0 |
+| standard-dirs                            |        2.0.0 |        1.0.0 |
+| stash                                    |        0.4.1 |          0.4 |
+| stgit                                    |        2.6.1 |       0.17.1 |
+| sticky-scroll-mode                       |        1.0.1 |        0.3.1 |
+| stripe-buffer                            |        0.2.5 |        0.2.4 |
+| sublimity                                |     20160629 |        1.1.5 |
+| subsonic                                 |        0.4.1 |        0.2.0 |
+| swiper-helm                              |        0.2.0 |        0.1.0 |
+| switch-window                            |        1.6.2 |        1.6.1 |
+| sx                                       |          0.4 |          0.3 |
+| symbolword-mode                          |          1.0 |        0.0.0 |
+| symon                                    |     20260223 |        1.2.0 |
+| ta                                       |          1.5 |          1.0 |
+| tab-line-nerd-icons                      |          0.2 |          0.1 |
+| taskjuggler-mode                         |        0.6.0 |        0.5.2 |
+| tawny-mode                               |        3.0.0 |        1.5.0 |
+| telepathy                                |          1.0 |          0.1 |
+| telephone-line                           |          0.6 |          0.4 |
+| templ-ts-mode                            |          0.3 |          0.1 |
+| term-manager                             |        0.2.0 |        0.1.1 |
+| term-projectile                          |        0.2.0 |        0.1.0 |
+| tern                                     |       0.24.3 |        0.0.1 |
+| tern-auto-complete                       |       0.24.3 |        0.0.1 |
+| tern-context-coloring                    |        1.0.1 |        0.0.0 |
+| terraform-mode                           |        1.1.0 |          0.6 |
+| textx-mode                               |        0.0.2 |        0.0.1 |
+| theme-changer                            |        2.3.0 |        2.2.0 |
+| thinks                                   |         1.13 |         1.12 |
+| tiktoken                                 |        0.2.1 |        0.0.1 |
+| timeout                                  |        2.1.7 |        2.1.6 |
+| titlecase                                |        0.4.1 |        0.3.0 |
+| toc-org                                  |        1.2.0 |          1.0 |
+| toml                                     |      1.1.0.0 |        0.0.1 |
+| torus                                    |          2.2 |         1.10 |
+| totp-auth                                |          1.1 |          0.4 |
+| travis                                   |        0.6.0 |        0.4.0 |
+| treebundel                               |        0.3.2 |        0.3.0 |
+| tron-legacy-theme                        |        2.7.0 |        2.0.0 |
+| trope-mode                               |        0.1.0 |        0.0.1 |
+| tzc                                      |        0.3.0 |        0.0.1 |
+| undercover                               |        0.8.1 |        0.8.0 |
+| undohist                                 |        0.3.0 |        0.2.1 |
+| unify-opening                            |        2.2.0 |        2.1.0 |
+| units-mode                               |        0.1.1 |          0.1 |
+| universal-sidecar-citeproc               |        1.9.2 |        1.0.0 |
+| universal-sidecar-elfeed-related         |        1.9.2 |        1.0.2 |
+| universal-sidecar-elfeed-score           |        1.9.2 |        0.5.0 |
+| universal-sidecar-roam                   |        1.9.2 |        1.0.4 |
+| unmodified-buffer                        |        1.1.0 |        1.0.0 |
+| unobtrusive-magit-theme                  |          0.5 |          0.1 |
+| use-package-hydra                        |          0.2 |          0.1 |
+| uxntal-mode                              |          0.3 |          0.2 |
+| varuga                                   |        0.2.0 |        0.1.0 |
+| vdirel                                   |        0.2.0 |        0.1.0 |
+| visual-regexp                            |        1.1.2 |          1.0 |
+| visual-regexp-steroids                   |        1.1.0 |          1.0 |
+| voca-builder                             |        0.2.0 |        0.1.0 |
+| vscode-dark-plus-theme                   |        2.1.0 |        0.0.0 |
+| w32-browser                              |          235 |         21.0 |
+| wakib-keys                               |        1.0.0 |       0.3.10 |
+| wc-mode                                  |        1.4.1 |          1.4 |
+| web-completion-data                      |          0.2 |          0.1 |
+| websearch                                |        3.0.1 |        2.1.1 |
+| whitaker                                 |          0.3 |        0.0.3 |
+| whole-line-or-region                     |          2.0 |        1.3.1 |
+| wiktionary-bro                           |        1.1.2 |        0.0.1 |
+| wisp-mode                                |       1.0.13 |        0.4.7 |
+| with-shell-interpreter                   |        0.2.5 |        0.2.4 |
+| wordcount-section                        |        1.9.2 |        0.1.0 |
+| x86-lookup                               |        1.2.1 |        1.2.0 |
+| xcscope                                  |          1.5 |          1.0 |
+| xenops                                   |        0.0.1 |        0.0.0 |
+| xkb-mode                                 |        0.2.0 |        0.1.0 |
+| xkcd                                     |          1.1 |          1.0 |
+| xml-rpc                                  |       1.6.15 |       1.6.12 |
+| xref-js2                                 |          1.6 |          1.0 |
+| yaml-mode                                |       0.0.16 |       0.0.15 |
+| yaml-pro                                 |        1.3.3 |        0.1.4 |
+| yasnippet-snippets                       |          1.1 |          1.0 |
+| yatemplate                               |          5.0 |          1.0 |
+| zephir-mode                              |        0.6.0 |        0.4.0 |
+| zerodark-theme                           |          4.7 |          4.3 |
+| zetteldesk                               |        1.2.0 |        1.0.1 |
+| zetteldesk-info                          |        1.2.0 |          0.2 |
+| zetteldesk-kb                            |        1.2.0 |          0.3 |
+| zetteldesk-ref                           |        1.2.0 |          0.2 |
+| zetteldesk-remark                        |        1.2.0 |          0.2 |
+| zettelkasten                             |        0.5.0 |        0.3.0 |
+| zetz-mode                                |        0.1.0 |        0.0.1 |
+| zk-consult                               |          1.0 |          0.2 |
+| zotxt                                    |        5.0.5 |       0.1.35 |
+| zoxide                                   |        1.2.3 |        0.0.1 |
+| zygospore                                |        0.0.3 |        0.0.2 |
+
+* Header version greater than tag version
+#+begin_src emacs-lisp :post addheader('("name" "tag" "lib"),*this*)
+  (seq-keep (pcase-lambda (`(,name ,tag-version ,lib-version))
+              (and (version< tag-version lib-version)
+                   (list name tag-version lib-version)))
+            (emacsql elisp-version-db
+                     [:select [name tag-version lib-version]
+                      :from package
+                      :where (and (notnull tag-version)
+                                  (notnull lib-version))]))
+#+end_src
+#+results:
+| name (376)                       |           tag |            lib |
+|----------------------------------+---------------+----------------|
+| 0blayout                         |         1.0.2 |     20160918.0 |
+| aas                              |           1.1 |            1.2 |
+| ac-helm                          |           2.1 |            2.2 |
+| acp                              |        0.12.2 |         0.13.1 |
+| alarm-clock                      |         1.0.4 |      2019.2.12 |
+| alda-mode                        |         0.2.0 |          0.3.0 |
+| all-the-icons-ibuffer            |         1.3.0 |          1.5.0 |
+| anakondo                         |           0.2 |          0.2.1 |
+| apdl-mode                        |        20.6.0 |         20.7.0 |
+| assess                           |           0.6 |            0.7 |
+| atcoder-tools                    |         0.4.0 |          0.5.0 |
+| auto-indent-mode                 |         0.126 |          0.127 |
+| auto-yasnippet                   |         0.3.0 |          1.0.0 |
+| back-button                      |         0.6.6 |          0.6.8 |
+| bank-buddy                       |         0.1.0 |          0.2.2 |
+| bbdb                             |           3.2 |          3.2.2 |
+| bbdb-vcard                       |           0.3 |          0.4.1 |
+| benchstat                        |         1.0.0 |          1.0.1 |
+| bison-mode                       |           0.3 |            0.4 |
+| blox                             |         0.3.0 |          0.4.0 |
+| brazilian-holidays               |         2.1.3 |          2.2.0 |
+| browse-at-remote                 |        0.14.0 |         0.15.0 |
+| buffer-ring                      |         0.3.4 |          0.4.1 |
+| buttons                          |         0.0.3 |          0.0.4 |
+| caseformat                       |         0.1.0 |          0.2.0 |
+| cask-mode                        |           0.1 |            0.2 |
+| catppuccin-theme                 |         0.1.0 |          1.0.0 |
+| cdlatex                          |           4.7 |            4.8 |
+| centaur-tabs                     |           3.2 |            3.3 |
+| charmap                          |         0.0.1 |          0.0.2 |
+| chezmoi                          |         0.0.1 |          1.0.0 |
+| citar-denote                     |         2.2.1 |          2.5.3 |
+| click-mode                       |         0.0.4 |          0.0.5 |
+| clingo-mode                      |         0.4.0 |          0.4.1 |
+| cmake-ide                        |           0.5 |            0.6 |
+| cnfonts                          |         1.1.1 |          1.1.3 |
+| color-identifiers-mode           |         1.0.0 |            1.1 |
+| comment-tags                     |           0.1 |            0.2 |
+| company-cabal                    |         0.2.1 |          0.3.0 |
+| company-erlang                   |         0.1.1 |          1.0.0 |
+| company-fuzzy                    |         2.0.0 |          2.0.1 |
+| company-statistics               |         0.2.2 |          0.2.3 |
+| competitive-programming-snippets |         1.1.4 |          2.0.1 |
+| conda                            |        0.0.12 |            0.5 |
+| consult-dir                      |           0.1 |            0.2 |
+| corfu-candidate-overlay          |           1.3 |            1.6 |
+| counsel-css                      |         1.0.7 |          1.0.8 |
+| counsel-gtags                    |           0.1 |           0.10 |
+| csproj-mode                      |           0.1 |   0.1.20190318 |
+| d-mode                           |        2.0.12 |   201908262243 |
+| deadgrep                         |          0.13 |           0.14 |
+| debian-el                        |          37.4 |        37.19.3 |
+| declutter                        |         0.1.0 |          0.2.0 |
+| demangle-mode                    |           2.0 |            2.1 |
+| denote-explore                   |           4.0 |            4.2 |
+| diminish                         |          0.45 |           0.46 |
+| dired-sidebar                    |         0.4.1 |          1.0.0 |
+| dired-video-thumbnail            |         0.1.0 |          0.3.0 |
+| diredc                           |           1.5 |            1.6 |
+| ditz-mode                        |           0.3 |            0.4 |
+| doom-modeline                    |         4.2.1 |          4.3.0 |
+| dpkg-dev-el                      |          37.1 |        37.20.5 |
+| dr-racket-like-unicode           |         1.1.0 |            1.2 |
+| dwim-shell-command               |        0.62.2 |         0.63.2 |
+| e2wm                             |           1.4 |            1.5 |
+| eask                             |        0.12.9 |        0.12.10 |
+| easy-kill                        |         0.9.4 |          0.9.5 |
+| ecukes                           |        0.6.18 |          0.7.0 |
+| edbi                             |         0.1.2 |          0.1.3 |
+| efar                             |          1.29 |           1.33 |
+| eff                              |           0.2 |            1.0 |
+| egalgo                           |         1.0.2 |          1.0.4 |
+| eglot-jl                         |         2.4.0 |          2.5.0 |
+| ekg-denote                       |         0.9.1 |          1.0.0 |
+| el2org                           |         0.6.0 |           0.10 |
+| eldoc-box                        |        1.14.1 |         1.15.1 |
+| elfeed-summary                   |         0.1.0 |          0.1.1 |
+| elisp-def                        |           1.2 |            1.3 |
+| elisp-dev-mcp                    |         1.2.0 |          1.3.0 |
+| elisp-refs                       |           1.5 |            1.6 |
+| elmine                           |           0.3 |          0.3.1 |
+| emmet-mode                       |         1.0.8 |         1.0.10 |
+| emms-player-spotify              |           0.2 |          0.2.2 |
+| emojify                          |           1.2 |          1.2.1 |
+| emr                              |           0.4 |          0.4.1 |
+| erefactor                        |         0.7.0 |          0.7.2 |
+| erlstack-mode                    |         0.1.1 |          0.2.0 |
+| ess                              |        25.1.0 |         26.5.0 |
+| ess-smart-equals                 |         0.3.1 |          0.3.2 |
+| evenok                           |        0.12.1 |         0.12.3 |
+| evil                             |        1.14.2 |         1.15.0 |
+| evil-args                        |           1.0 |            1.1 |
+| evil-commentary                  |         2.2.0 |          2.3.0 |
+| evil-keypad                      |         0.1.5 |          0.1.6 |
+| evil-mc                          |         0.0.3 |          0.0.4 |
+| evil-numbers                     |           0.6 |            0.8 |
+| evil-search-highlight-persist    |           1.8 |       20140918 |
+| evil-snipe                       |         2.0.8 |          2.1.3 |
+| evil-space                       |         0.0.6 |          1.0.0 |
+| evil-test-helpers                |        1.14.2 |         1.15.0 |
+| evil-visual-mark-mode            |         0.0.3 |          0.0.5 |
+| ewal-evil-cursors                |         0.2.1 |            1.0 |
+| eww-lnum                         |           1.1 |            1.2 |
+| exwm-mff                         |         1.2.0 |          1.2.1 |
+| exwm-x                           |         2.0.2 |          2.0.3 |
+| ez-query-replace                 |           0.4 |            0.5 |
+| fancy-urls-menu                  |         0.1.0 |          0.1.1 |
+| fast-scroll                      |         0.0.5 |          0.0.6 |
+| fennel-mode                      |         0.9.2 |          0.9.4 |
+| file-info                        |         0.6.1 |         0.10.0 |
+| fill-column-indicator            |          1.90 |           1.91 |
+| find-file-in-repository          |           1.2 |            1.3 |
+| fiplr                            |         0.2.4 |          0.2.8 |
+| flower                           |         0.4.7 |          0.5.0 |
+| flycheck-apertium                |         0.3.0 |          0.3.1 |
+| flycheck-clj-kondo               |         0.0.3 |          0.0.4 |
+| flycheck-clojure                 |         0.1.5 |          1.8.0 |
+| flycheck-title                   |           1.0 |            1.1 |
+| flymake-actionlint               |         0.1.0 |          0.1.2 |
+| flymake-collection               |         1.0.1 |          2.0.2 |
+| flymake-eslint                   |         1.5.0 |          1.7.0 |
+| flywrite                         |         0.2.0 |          0.3.0 |
+| fountain-mode                    |         3.7.3 |          3.8.0 |
+| frame-purpose                    |           1.0 |            1.1 |
+| fringe-helper                    |         1.0.1 |          1.0.2 |
+| fussy                            |           2.3 |            2.4 |
+| fuz                              |         1.3.0 |          1.4.0 |
+| ggtags                           |        0.8.13 |          0.9.0 |
+| ghub+                            |           0.3 |            0.4 |
+| git-gutter                       |          0.93 |           0.94 |
+| git-lens                         |         0.7.0 |          0.7.3 |
+| git-timemachine                  |          4.13 |           4.18 |
+| gitlab-ci-mode                   | 20190824.12.2 |  20191022.12.4 |
+| gitpatch                         |         0.5.1 |           0.10 |
+| goto-char-preview                |         0.2.0 |          0.3.0 |
+| goto-line-preview                |         0.2.0 |          0.3.0 |
+| grails-mode                      |           2.1 |   201605040908 |
+| graphql                          |         0.1.1 |          0.1.2 |
+| grass-mode                       |           0.1 |            0.5 |
+| green-screen-theme               |        1.0.26 |  20180816.1600 |
+| grip-mode                        |         2.5.0 |          2.5.1 |
+| grizzl                           |         0.1.1 |          0.1.2 |
+| groovy-mode                      |           2.1 |            2.2 |
+| grugru                           |        1.22.0 |         1.22.5 |
+| haml-mode                        |         3.1.9 |          3.2.1 |
+| haproxy-mode                     |           0.9 |          0.9.1 |
+| helm-aws                         |         1.0.0 |     20141205.1 |
+| helm-bbdb                        |           1.1 |            1.2 |
+| helm-bibtex                      |         2.0.0 |          2.0.1 |
+| helm-fuz                         |         1.3.0 |          1.4.0 |
+| helm-make                        |         0.1.0 |          0.2.0 |
+| helm-system-packages             |        1.10.2 |         1.11.0 |
+| helm-taskswitch                  |         1.0.4 |          2.0.0 |
+| helm-w3m                         |           1.0 |          1.6.8 |
+| helpful                          |          0.21 |           0.22 |
+| hi2                              |           1.0 |     20141005.0 |
+| history                          |         1.0.0 |  20141206.1800 |
+| hl-anything                      |         0.0.9 |  20150115.1500 |
+| hound                            |         1.1.0 |          1.2.1 |
+| ht                               |           2.3 |            2.4 |
+| hugsql-ghosts                    |         0.1.4 |   20211124.613 |
+| hungry-delete                    |         1.1.5 |          1.1.7 |
+| hyai                             |         1.0.0 |          1.3.3 |
+| hyperspace                       |         0.8.4 |          0.8.5 |
+| ibuffer-project                  |           2.1 |            2.2 |
+| ibuffer-sidebar                  |         0.0.1 |          1.0.0 |
+| ido-load-library                 |         0.2.0 |          0.2.1 |
+| ido-vertical-mode                |         0.1.6 |          1.0.0 |
+| image+                           |         0.6.2 |          0.6.3 |
+| image-archive                    |         0.0.7 |          0.1.1 |
+| indent-control                   |         0.4.0 |          0.4.1 |
+| inf-crystal                      |         0.1.0 |  20180105.1610 |
+| info-colors                      |           0.2 |          0.2.2 |
+| inform                           |           1.3 |            1.4 |
+| insert-esv                       |         0.1.0 |          0.1.1 |
+| ivy-erlang-complete              |         0.3.2 |          1.0.0 |
+| ivy-migemo                       |         1.4.0 |          1.5.0 |
+| ivy-youtube                      |         0.3.2 |            1.0 |
+| j-mode                           |         1.1.1 |          2.0.2 |
+| jami-bot                         |         0.0.2 |          0.0.4 |
+| java-imports                     |         0.1.0 |          0.1.1 |
+| jira                             |        2.21.0 |         2.21.1 |
+| julia-mode                       |           0.4 |          1.1.0 |
+| jvm-mode                         |         0.2.0 |            0.3 |
+| kaesar                           |         0.9.5 |          0.9.8 |
+| kaesar-file                      |         0.9.2 |          0.9.4 |
+| kaesar-mode                      |         0.9.4 |          0.9.6 |
+| kaesar-pbkdf2                    |         0.9.1 |          0.9.4 |
+| kakapo-mode                      |           1.2 |            1.3 |
+| karma                            |         0.1.0 |          0.2.0 |
+| kawacode                         |         0.1.0 |          2.0.0 |
+| kubectx-mode                     |         1.2.0 |          1.2.1 |
+| labburn-theme                    |         1.0.0 |          1.1.0 |
+| langtool                         |         2.3.7 |          2.3.8 |
+| langtool-popup                   |         1.1.0 |          1.1.2 |
+| latex-math-preview               |         0.7.3 |          0.7.4 |
+| leanote                          |         0.4.0 |          0.4.1 |
+| ledger-mode                      |         4.0.0 |          4.1.0 |
+| lentic                           |          0.11 |           0.12 |
+| line-reminder                    |         0.5.2 |          0.6.0 |
+| loc-changes                      |           1.1 |            1.3 |
+| logalimacs                       |         1.0.0 |          1.0.1 |
+| logstash-conf                    |           0.4 |            0.5 |
+| lonelog                          |         0.2.0 |          0.2.1 |
+| loop                             |           1.3 |            1.4 |
+| lsp-mode                         |        10.0.0 |         10.0.1 |
+| lsp-scheme                       |         0.1.2 |          0.2.5 |
+| lsp-shader                       |         0.0.1 |          0.1.0 |
+| lusty-explorer                   |         3.0.1 |            3.2 |
+| m-buffer                         |          0.15 |         0.16.1 |
+| magit-org-todos                  |         0.1.2 |          0.1.3 |
+| malinka                          |         0.3.1 |          0.3.2 |
+| marcopolo                        |         0.3.0 |          0.4.0 |
+| markdown-changelog               |         0.0.2 |            0.2 |
+| material-theme                   |           1.4 |           2015 |
+| mcp-server-lib                   |         0.3.0 |          0.4.0 |
+| memento-mori                     |         0.3.1 |          0.3.2 |
+| mic                              |        0.36.0 |         0.37.1 |
+| minibuffer-cua                   |         1.0.0 | 1.0.0.20130906 |
+| mixed-pitch                      |         1.1.1 |          1.1.2 |
+| moc                              |         0.6.2 |          0.6.3 |
+| modular-config                   |         0.0.5 |            0.5 |
+| moe-theme                        |         1.0.1 |          1.1.0 |
+| monky                            |           0.1 |            0.2 |
+| monroe                           |         0.3.1 |          0.4.0 |
+| moom                             |         1.6.0 |          1.6.9 |
+| most-faces                       |           0.2 |            0.3 |
+| multitran                        |        0.4.16 |          0.5.1 |
+| mustache                         |          0.23 |           0.24 |
+| nerd-icons-ivy-rich              |         1.0.0 |          1.0.1 |
+| ng2-mode                         |         0.2.2 |          0.2.3 |
+| niceify-info                     |         1.0.1 |     20160415.1 |
+| nix-haskell-mode                 |         0.0.2 |          0.0.3 |
+| nlinum-hl                        |         1.0.6 |          1.0.7 |
+| nyan-mode                        |         1.1.3 |          1.1.4 |
+| ob-julia-vterm                   |          0.11 |           0.12 |
+| ob-translate                     |         0.1.2 |          0.1.3 |
+| objed                            |         0.8.1 |          0.8.3 |
+| ollama-buddy                     |         1.0.0 |          7.6.1 |
+| opensub                          |         0.4.0 |          1.0.0 |
+| org-agenda-property              |         1.3.1 |          1.3.2 |
+| org-ai                           |         0.5.5 |          0.5.8 |
+| org-auto-export-pandoc           |         0.0.1 |          1.0.0 |
+| org-autoexport                   |           1.2 |            1.3 |
+| org-autolist                     |          0.14 |           0.15 |
+| org-babel-eval-in-repl           |           1.6 |  20170511.2114 |
+| org-beautify-theme               |         0.3.1 |            0.5 |
+| org-board                        |          1018 |           1138 |
+| org-bookmarks                    |           1.2 |            1.3 |
+| org-bullets                      |         0.2.4 |          0.3.0 |
+| org-category-capture             |         3.1.0 |          3.1.1 |
+| org-cite-overlay                 |         1.1.1 |          1.3.1 |
+| org-download                     |         0.1.0 |          0.2.0 |
+| org-inline-anim                  |           0.3 |            0.4 |
+| org-inline-pdf                   |           0.5 |            0.6 |
+| org-jami-bot                     |         0.0.4 |          0.0.5 |
+| org-link-beautify                |         1.2.3 |          2.0.1 |
+| org-multi-wiki                   |         0.4.0 |          0.4.3 |
+| org-outlook                      |          0.11 |           0.12 |
+| org-project-capture              |         3.1.0 |          3.1.1 |
+| org-projectile                   |         3.1.0 |          3.1.1 |
+| org-ref                          |         2.0.0 |            3.1 |
+| org-rich-yank                    |         0.2.2 |          0.3.2 |
+| org-roam-ql                      |           0.2 |            0.3 |
+| org-special-block-extras         |             2 |          4.1.1 |
+| org-superstar                    |         1.6.0 |          1.7.0 |
+| org-tagged                       |         0.0.4 |          0.0.6 |
+| org-toodledo                     |         2.1.0 |           2.16 |
+| org-tree-slide                   |         2.8.4 |         2.8.22 |
+| org-web-track                    |         0.1.1 |          0.1.2 |
+| org-zettelkasten                 |         0.7.0 |          0.8.0 |
+| orgnote                          |        0.10.3 |         0.13.0 |
+| ox-pandoc                        |           2.0 |            2.1 |
+| ox-report                        |           0.4 |            0.5 |
+| pabbrev                          |           4.1 |          4.3.0 |
+| paradox                          |         2.5.4 |          2.5.5 |
+| password-store                   |         1.7.4 |          2.3.3 |
+| pastehub                         |         0.5.2 |          0.9.4 |
+| pelican-mode                     |      20170808 |     20180605.1 |
+| persp-mode                       |         3.0.9 |          3.9.0 |
+| pip-requirements                 |           0.5 |            0.7 |
+| plsense                          |         0.4.7 |          0.4.8 |
+| pocket-lib                       |           0.1 |            0.2 |
+| pomidor                          |         0.6.1 |          0.6.2 |
+| powerline                        |           2.4 |            2.5 |
+| powershell                       |           0.1 |            0.3 |
+| powerthesaurus                   |         0.4.0 |          0.4.1 |
+| prassee-theme                    |           1.0 |            1.2 |
+| processing-mode                  |           1.0 |          1.3.0 |
+| project-explorer                 |        0.14.3 |         0.15.0 |
+| pydoc                            |           0.1 |            0.2 |
+| pyim-basedict                    |         0.5.3 |          0.5.5 |
+| pyimport                         |           1.0 |            1.1 |
+| racer                            |           1.2 |            1.3 |
+| raku-mode                        |         0.2.0 |          0.2.1 |
+| rcirc-styles                     |         1.3.2 |     20160206.1 |
+| realgud                          |         1.5.1 |          1.6.0 |
+| realgud-pry                      |         1.0.0 |          1.1.0 |
+| reason-mode                      |         0.3.0 |          0.4.0 |
+| rebecca-theme                    |         1.2.1 |          1.3.2 |
+| rect+                            |        1.0.10 |          1.1.1 |
+| recur                            |         0.1.0 |          0.1.1 |
+| redtick                          |         0.1.1 |          0.1.3 |
+| refine                           |           0.3 |            0.4 |
+| reformatter                      |           0.7 |            0.8 |
+| req-package                      |           1.2 |            1.3 |
+| request                          |         0.3.2 |          0.3.3 |
+| retraction-viewer                |         1.0.6 |          2.0.0 |
+| rg                               |         2.4.0 |          2.4.1 |
+| rhq                              |         0.7.0 |          0.7.1 |
+| rjsx-mode                        |         0.5.0 |            1.1 |
+| rope-read-mode                   |         0.3.4 |          0.4.3 |
+| rspec-mode                       |          1.11 |           1.21 |
+| ruby-end                         |         0.4.1 |          0.4.3 |
+| ruby-test-mode                   |           1.0 |            1.7 |
+| s                                |        1.13.0 |         1.13.1 |
+| sakura-theme                     |         1.0.1 |          1.0.2 |
+| sdml-mode                        |         0.2.0 |          0.2.1 |
+| secretaria                       |         0.2.9 |         0.2.12 |
+| selected-window-accent-mode      |         0.6.0 |          2.3.1 |
+| separedit                        |        0.3.37 |         0.3.51 |
+| simply-annotate                  |         0.5.1 |          2.6.0 |
+| slideview                        |         0.6.1 |          0.8.0 |
+| smbc                             |         0.2.1 |            1.0 |
+| snitch                           |         0.3.0 |          0.3.1 |
+| socyl                            |         0.3.0 |          0.4.0 |
+| solaire-mode                     |         2.0.5 |          2.1.0 |
+| solidity-flycheck                |        0.1.10 |         0.1.11 |
+| solidity-mode                    |        0.1.10 |         0.1.11 |
+| soothe-theme                     |         2.1.8 |         2.1.11 |
+| sparkweather                     |         0.1.2 |          0.3.1 |
+| sparql-mode                      |         4.0.2 |          4.0.3 |
+| speech-tagger                    |         0.0.0 |       2015.9.3 |
+| sphinx-doc                       |         0.1.0 |          0.3.0 |
+| sr-speedbar                      | 20140914.2339 |       20210922 |
+| stan-ts-mode                     |           0.2 |            1.0 |
+| streak                           |         3.0.0 |          3.1.0 |
+| string-inflection                |        1.0.16 |          1.2.1 |
+| suggest                          |           0.7 |            0.8 |
+| sweetgreen                       |           0.5 |            0.6 |
+| syncthing                        |         3.0.2 |          3.1.0 |
+| systemd                          |           1.6 |          1.6.1 |
+| telega                           |         0.8.3 |        0.8.660 |
+| ten-hundred-mode                 |         1.0.1 |     20160408.1 |
+| test-simple                      |           1.0 |          1.3.2 |
+| textmate                         |             1 |              2 |
+| theme-anchor                     |         0.1.0 |  20250530.1446 |
+| tiles                            |           0.5 |          0.5.2 |
+| timu-caribbean-theme             |           1.5 |            1.7 |
+| tree-sitter-ess-r                |           1.0 |            1.1 |
+| treeview                         |         1.3.0 |          1.3.1 |
+| trust-manager                    |         0.4.0 |          0.4.2 |
+| twilight-anti-bright-theme       |         0.3.0 |          0.3.1 |
+| uiua-mode                        |         0.1.0 |          0.2.0 |
+| underline-with-char              |         3.0.0 |          3.0.1 |
+| vdf-mode                         |           1.1 |            1.2 |
+| vdiff                            |         0.2.2 |          0.2.4 |
+| vdiff-magit                      |         0.3.2 |          0.3.3 |
+| vim-region                       |         0.3.0 |            0.5 |
+| vimish-fold                      |         0.2.3 |          0.4.0 |
+| virtualenvwrapper                |         0.2.0 |       20131514 |
+| walkman                          |           0.2 |            1.0 |
+| web-mode                         |       17.3.20 |        17.3.24 |
+| wgrep-deadgrep                   |         2.3.0 |          2.3.1 |
+| whizzml-mode                     |        0.35.1 |         0.43.0 |
+| window-layout                    |           1.4 |            1.5 |
+| winum                            |         2.1.0 |          2.2.0 |
+| wordsmith-mode                   |         1.0.0 |     20140202.1 |
+| writeroom-mode                   |          3.11 |           3.12 |
+| yagist                           |        0.8.12 |         0.8.13 |
+| yankpad                          |           1.6 |           2.50 |
+| yapfify                          |         0.0.6 |          1.0.0 |
+| yasnippet                        |        0.14.0 |         0.14.3 |
+| yeetube                          |         2.3.0 |          2.3.1 |
+| zoom                             |         0.3.0 |          0.4.0 |
+| zotelo                           |           1.3 |       1.3.9000 |
+
+* Tag and header bumped in different commits
+#+begin_src emacs-lisp :post addheader('("name" "release" "greater" "tagged" "" "header" ""),*this*)
+  (seq-keep
+   (pcase-lambda (`(,name ,version ,tag-commit ,lib-commit))
+     (and (cl-typep (package-recipe-lookup name) 'package-git-recipe)
+          (pcase-let* ((default-directory
+                        (file-name-as-directory
+                         (expand-file-name name package-build-working-dir)))
+                       (merge-base (magit-merge-base tag-commit lib-commit))
+                       (`(,tag-only ,lib-only)
+                        (and merge-base
+                             (magit-rev-diff-count tag-commit lib-commit t))))
+            (progn ;cl-letf (((symbol-function 'magit-abbrev-length) (lambda () 10)))
+              (list name version
+                    (if merge-base
+                        (pcase (list (> tag-only 0) (> lib-only 0))
+                          ('(t   t) "diverged")
+                          ('(t nil) "tag")
+                          ('(nil t) "lib"))
+                      "no common")
+                    (magit-rev-abbrev tag-commit) tag-only
+                    (magit-rev-abbrev lib-commit) lib-only)))))
+   (emacsql elisp-version-db
+            [:select [name tag-version tag-commit lib-commit]
+             :from package
+             :where (and (notnull tag-version)
+                         (notnull lib-version)
+                         (= tag-version lib-version)
+                         (not (= tag-commit lib-commit)))]))
+#+end_src
+#+results:
+| name (499)                    |  release | greater  | tagged   |     | header   |     |
+|-------------------------------+----------+----------+----------+-----+----------+-----|
+| abs-mode                      |      1.7 | tag      | 0132032  |   5 | ce3bab5  |   0 |
+| ac-alchemist                  |      0.1 | tag      | 31114f3  |  11 | 0d03033  |   0 |
+| ac-capf                       |      0.1 | tag      | 17571db  |   4 | f499413  |   0 |
+| ac-html                       |     0.31 | lib      | 415a78c  |   0 | 2378a01  |   2 |
+| ace-jump-zap                  |    0.1.2 | tag      | 1a9bf77  |   2 | c60af83  |   0 |
+| acme-theme                    |    1.0.0 | lib      | 680b202  |   0 | a6accdf  |   1 |
+| adafruit-wisdom               |    0.3.0 | tag      | 50414ea  |   2 | c18c0f2  |   0 |
+| adwaita-dark-theme            |    1.3.0 | lib      | 0907961  |   0 | 3e474cf  |   5 |
+| aes                           |      1.0 | tag      | b834673  |   1 | 8b61c3b  |   0 |
+| ag                            |     0.48 | tag      | bd81d68  |  22 | 95e6d9f  |   0 |
+| ahk-mode                      |    1.5.6 | tag      | bf3205e  |   5 | d437ed0  |   0 |
+| aiken-mode                    |    1.0.2 | tag      | 1af54e4  |   2 | 764c8f1  |   0 |
+| alan-mode                     |    1.0.0 | tag      | 0089e7c  |   2 | 76314f5  |   0 |
+| alsamixer                     |    0.2.1 | lib      | 1bdb99e  |   0 | 5f5a1f2  |   1 |
+| anki-mode                     |      0.1 | tag      | 06dd1bd  |  26 | 1da62cf  |   0 |
+| ansilove                      |    2.0.0 | lib      | 785f0ba  |   0 | 1ef9cd7  |   2 |
+| apropospriate-theme           |    0.2.0 | lib      | 17ec6fc  |   0 | cb56b8c  |   2 |
+| archive-rpm                   |      0.1 | tag      | 59f83ca  |   5 | a90d016  |   0 |
+| arscript-mode                 |    0.1.0 | tag      | b325cae  |   5 | f02efee  |   0 |
+| arview                        |      1.2 | tag      | 5437b42  |   2 | a4b5ed4  |   0 |
+| async1                        |      0.1 | tag      | 3f945d8  |  26 | fc42123  |   0 |
+| atomic-chrome                 |    2.0.0 | tag      | 38ce912  |   1 | 5518562  |   0 |
+| aurora-config-mode            |    0.0.2 | tag      | 0a7ca79  |   1 | 0110627  |   0 |
+| auto-complete-exuberant-ctags |    0.0.7 | tag      | ff6121f  |   1 | 7bb1afe  |   0 |
+| auto-complete-pcmp            |    0.0.2 | tag      | 2595d3d  |   3 | dc5c0af  |   0 |
+| autothemer                    |   0.2.18 | tag      | 0d3ed8d  |   3 | 8f72afc  |   0 |
+| beeminder                     |    1.2.0 | tag      | 161d9c9  |   6 | 1347827  |   0 |
+| binder                        |    0.5.0 | tag      | 08a0c9d  |  17 | b39c465  |   0 |
+| blackboard-theme              |      1.0 | tag      | d8b984f  |   4 | 9feb929  |   0 |
+| blitzmax-mode                 |    1.0.0 | tag      | d772def  |   6 | 4e6a86d  |   0 |
+| bluesky                       |    0.1.3 | tag      | f88486f  |   1 | 73d42e5  |   0 |
+| boon                          |      1.3 | lib      | ded55a2  |   0 | 1aa2b2f  |  14 |
+| bshell                        |    1.1.0 | tag      | c13907a  |   1 | aa93b53  |   0 |
+| buffer-move                   |    0.6.2 | lib      | 9bf3ff9  |   0 | e7800b3  |   4 |
+| buffer-watcher                |      0.1 | tag      | 353d768  |   4 | 056ad29  |   0 |
+| bufshow                       |    0.1.0 | tag      | d8424e4  |   1 | 984dc94  |   0 |
+| cake-inflector                |    1.1.1 | tag      | 40bf118  |   1 | 783efdc  |   0 |
+| calctape                      |      1.0 | tag      | 783be1a  |  11 | dee71e1  |   0 |
+| call-graph                    |    1.0.6 | tag      | 99cab0f  |   1 | df3a386  |   0 |
+| catmacs                       |    0.1.1 | tag      | c6e8277  |   4 | 3ddd158  |   0 |
+| cerbere                       |    0.1.0 | tag      | 11de1e7  |  11 | 6dc848d  |   0 |
+| cern-root-mode                |    0.1.5 | lib      | 2c9c6ea  |   0 | d769530  |   1 |
+| chatgpt-shell                 |   2.30.4 | diverged | 7a91afa  |   2 | 59599f9  |   7 |
+| cil-mode                      |      0.4 | tag      | a78a88c  |   1 | 8023b45  |   0 |
+| circadian                     |    1.0.2 | tag      | 181bb35  |   2 | 15790bd  |   0 |
+| citar-typst                   |    1.0.0 | tag      | 5ce4194  |   8 | ea8d955  |   0 |
+| citeproc                      |    0.9.4 | lib      | 9fe5f28  |   0 | 32f1f79  |  23 |
+| citeproc-org                  |    0.2.4 | lib      | a35655c  |   0 | ddea695  |   1 |
+| clips-mode                    |      0.7 | tag      | a3ab4a3  |   9 | 4f63df7  |   0 |
+| clocker                       |   0.0.11 | tag      | 4a4831e  |   1 | 07338bc  |   0 |
+| clojure-snippets              |    1.0.1 | lib      | 83785fa  |   0 | 245810c  |   1 |
+| clomacs                       |    0.0.5 | tag      | ada1679  |   2 | b48537c  |   0 |
+| company-eask                  |    0.1.0 | tag      | 27f0a46  |  17 | 187eb08  |   0 |
+| company-emojify               |    0.1.0 | tag      | 015dc2c  |  24 | f957c66  |   0 |
+| company-irony-c-headers       |    1.0.0 | tag      | ba304fe  |  13 | 88e7d8f  |   0 |
+| company-manually              |    0.1.0 | tag      | b922318  |  18 | 3101a8d  |   0 |
+| company-plisp                 |    0.0.1 | tag      | 0e6941e  |  12 | 7b9aae9  |   0 |
+| composable                    |    0.0.1 | tag      | 4739b6a  |  50 | e95f00c  |   0 |
+| conda-project                 |    0.1.0 | tag      | 21becf0  |   3 | 740179c  |   0 |
+| conner                        |      0.5 | tag      | c87ada9  |  31 | 81831a6  |   0 |
+| consult-project-extra         |      0.1 | tag      | fee931a  |  13 | 6a6939d  |   0 |
+| contextual-menubar            |    1.0.0 | tag      | cc2e7c9  |   4 | 08e2062  |   0 |
+| conventional                  |    1.0.0 | tag      | d417295  |   5 | 8108b54  |   0 |
+| crossword                     |      1.0 | tag      | fa80bfe  |  61 | 9363cc6  |   0 |
+| cryptol-mode                  |    0.1.0 | tag      | a54d000  |   3 | b893e81  |   0 |
+| crystal-mode                  |    0.1.0 | lib      | 0fe6815  |   0 | 490f213  |   1 |
+| csound-mode                   |    0.2.9 | tag      | 9b12204  |  37 | 38e814b  |   0 |
+| csv                           |      2.1 | tag      | aa1dfa1  |   3 | 7899996  |   0 |
+| ctable                        |    0.1.2 | lib      | 08a017b  |   0 | 48b7374  |   5 |
+| ctune                         |      0.2 | tag      | d764346  |   4 | 90188e2  |   0 |
+| ctxmenu                       |    0.3.0 | tag      | 5c23768  |   3 | 2a05cfa  |   0 |
+| cui                           |    0.3.2 | tag      | d4ea6f0  |  14 | f1aacaa  |   0 |
+| current-window-only           |      1.0 | tag      | 7883c1a  |  23 | b4ee812  |   0 |
+| current-word-highlight        |    1.0.4 | lib      | d82441c  |   0 | d860f4e  |   1 |
+| daemons                       |    2.1.0 | tag      | 0dc7f1e  |  18 | 0710a0d  |   0 |
+| dashboard                     |    1.8.0 | tag      | a1c29c0  |   1 | 1a12809  |   0 |
+| dashboard-project-status      |    0.0.1 | tag      | 42fc624  |  20 | bc2ce94  |   0 |
+| date-at-point                 |      0.1 | tag      | 662f835  |   1 | e94a1ac  |   0 |
+| date-field                    |    0.0.1 | tag      | 11c9170  |   1 | 3b0af9c  |   0 |
+| dbc                           |      0.1 | tag      | 5123477  |   6 | 66cd7e1  |   0 |
+| ddate                         |    1.0.0 | tag      | ec3de36  |   1 | 2eb0f82  |   0 |
+| ddskk-posframe                |    1.0.0 | lib      | 322a9ef  |   0 | 299493d  |  10 |
+| debpaste                      |    0.1.5 | tag      | 6f2a400  |   5 | cfc2c90  |   0 |
+| decor                         |    1.3.2 | tag      | fa91fd8  |   1 | 4218239  |   0 |
+| define-word                   |    0.1.0 | tag      | 38e2f94  |  11 | ecdb2f1  |   0 |
+| demap                         |    1.4.0 | tag      | c42ec47  |   2 | da8d5dc  |   0 |
+| describe-hash                 |    0.1.0 | tag      | 20dbbbe  |   2 | 134ed75  |   0 |
+| describe-number               |    0.3.1 | tag      | 4061834  |   1 | d451417  |   0 |
+| diffpdf                       |      1.0 | tag      | fdb37bb  |   7 | 30e0aed  |   0 |
+| dim                           |      0.1 | tag      | 0c19a51  |   2 | aee695f  |   0 |
+| dionysos                      |    0.6.0 | tag      | 98bc789  |   3 | eed8f09  |   0 |
+| dir-treeview                  |    1.4.0 | tag      | 09cf976  |   6 | ccfecb0  |   0 |
+| dired-hist                    |     0.14 | tag      | bcbfa60  |   5 | c5a51a2  |   0 |
+| dired-lsi                     |    1.0.0 | lib      | 8170d77  |   0 | 0f4038c  |   1 |
+| dired-view-data               |      1.0 | tag      | c865c34  |  13 | 75b6def  |   0 |
+| dirvish                       |    2.3.0 | tag      | cd235f8  |   1 | acbd29d  |   0 |
+| disaster                      |      1.2 | tag      | 5b7f7b0  |   1 | e295ffc  |   0 |
+| docker-cli                    |    1.0.0 | tag      | 3284292  |  19 | 03059fc  |   0 |
+| dockerfile-mode               |      1.9 | lib      | 35178a0  |   0 | 7ce17e0  |   7 |
+| doom-modeline-now-playing     |    1.0.1 | tag      | c851f26  |   5 | ba1619e  |   0 |
+| downplay-mode                 |      0.1 | tag      | 225a4b3  |   2 | bd03a16  |   0 |
+| doxymacs                      |    1.8.0 | lib      | 8d79820  |   0 | b18e150  |  76 |
+| draft-mode                    |    0.1.1 | tag      | 4779fb3  |   3 | 0282189  |   0 |
+| ducpel                        |      0.1 | tag      | ece785b  |   1 | cc3b535  |   0 |
+| dw                            |    1.1.0 | tag      | 61c5718  |   1 | 8a564b2  |   0 |
+| dynamic-ruler                 |    0.1.7 | tag      | 984877f  |   3 | 079a112  |   0 |
+| e2wm-R                        |      0.4 | tag      | fe17906  |   6 | e091f9a  |   0 |
+| e2wm-pkgex4pl                 |    0.0.1 | tag      | 7ea9944  |   1 | b72561b  |   0 |
+| eask-mode                     |    0.1.0 | tag      | 8925f1b  |  46 | e81b06c  |   0 |
+| easy-kill-extras              |   0.9.15 | tag      | 7aad156  |   1 | f53c38c  |   0 |
+| eglot-tempel                  |    0.8.2 | diverged | 2e796a2  |   2 | 72d5069  |   2 |
+| el-init-viewer                |    0.1.0 | tag      | dcc595b  |   2 | 5e42667  |   0 |
+| eldoc-eask                    |    0.1.0 | tag      | c82dedc  |  16 | 12f7f03  |   0 |
+| elescope                      |      0.2 | tag      | 7711f7e  |   3 | 58bae57  |   0 |
+| elf-mode                      |    0.1.0 | tag      | cd280d6  |   6 | 3fa2773  |   0 |
+| elfeed-tube                   |     0.15 | tag      | 7e1409e  |   6 | d0140f2  |   0 |
+| elisp-lint                    |    0.4.0 | tag      | 2b64526  |   1 | 5b248f5  |   0 |
+| elixir-yasnippets             |    0.0.1 | tag      | 6b55c88  |   4 | 375610c  |   0 |
+| elkee                         |    1.0.0 | tag      | 9caf0b0  |  50 | e707584  |   0 |
+| elogcat                       |    0.2.0 | lib      | f2f19d7  |   0 | 6bd7bfd  |   1 |
+| elsqlite                      |    0.4.0 | tag      | 394904b  |   1 | fe414ae  |   0 |
+| elysium                       |    0.0.1 | tag      | c53afa4  |  30 | 63bc648  |   0 |
+| embark-consult                |      1.2 | lib      | 27de480  |   0 | 80254c9  |   1 |
+| embark-org-roam               |      0.2 | tag      | 5bc9efc  |   9 | 3e6742f  |   0 |
+| emidje                        |    1.1.0 | tag      | e857769  |   1 | e3ab498  |   0 |
+| emms                          |       26 | lib      | 002a8db  |   0 | 6f704fd  |   1 |
+| encrypt-region                |      1.0 | lib      | 76d4e62  |   0 | 468c541  |  11 |
+| enlive                        |    0.0.1 | tag      | 60facaf  |   7 | d26dfc2  |   0 |
+| epc                           |    0.1.1 | tag      | 16e975e  |  19 | e9e8eba  |   0 |
+| epm                           |      0.1 | tag      | 6375ddb  |  24 | 54e4097  |   0 |
+| erc-crypt                     |      2.1 | lib      | 6d158b3  |   0 | aea33ae  |   1 |
+| erc-hl-nicks                  |    1.3.4 | lib      | a67fe36  |   0 | fd2759b  |   2 |
+| erc-youtube                   |      0.1 | tag      | 97054ba  |  11 | eafb1ce  |   0 |
+| eros-inspector                |    1.0.1 | tag      | c1625f5  |   1 | 2794062  |   0 |
+| eselect-news                  |    0.1.0 | tag      | ab4ecb4  |   1 | 8a4d442  |   0 |
+| eshell-autojump               |      0.2 | tag      | c0866d7  |   2 | 85318fd  |   0 |
+| eshell-info-banner            |    0.8.8 | diverged | 27b0be2  |   3 | b7f2bfc  |   3 |
+| ess-r-insert-obj              |      1.0 | tag      | a3b9339  |   4 | 8e6649e  |   0 |
+| evil-leader                   |    0.4.3 | diverged | 753b01e  |   1 | 39f7014  |   1 |
+| evil-neo                      |      1.0 | tag      | 18f115a  |  20 | 8b7a451  |   0 |
+| evil-org                      |    1.0.2 | lib      | 9d4be14  |   0 | 0d10ff7  |  11 |
+| evil-owl                      |    0.0.1 | tag      | 24c5f43  |  19 | 2ac46fb  |   0 |
+| evil-textobj-anyblock         |      0.1 | tag      | 068d26a  |   4 | 95a086a  |   0 |
+| f3                            |      0.1 | tag      | 19120dd  |  33 | a6d0ca9  |   0 |
+| fantom-theme                  |      1.0 | tag      | 70cef28  |   2 | da5fc51  |   0 |
+| fastnav                       |    1.0.7 | diverged | 54626e9  |   1 | 1019ba2  |   2 |
+| fd-dired                      |    0.1.0 | lib      | d90ec90  |   0 | f444e92  |   1 |
+| feature-mode                  |    0.6.2 | tag      | 76c91c0  |   3 | 712c30c  |   0 |
+| fill-function-arguments       |      0.9 | lib      | e819fca  |   0 | 124cde3  |  10 |
+| filldent                      |    1.0.1 | lib      | ec406d7  |   0 | 0b9aa02  |   1 |
+| find-dupes-dired              |      1.0 | tag      | f39e2af  |   5 | 5583d1c  |   0 |
+| firstly-search                |    0.1.4 | tag      | 1b5555f  |   6 | 6655fdb  |   0 |
+| fit-text-scale                |    1.1.4 | lib      | ba63f05  |   0 | a87341d  |   1 |
+| flex-compile                  |    1.8.0 | tag      | c9f6b00  |   5 | 65405ef  |   0 |
+| flow-minor-mode               |      0.3 | tag      | 50dded9  |   1 | 40cf3a9  |   0 |
+| flx                           |    0.6.1 | lib      | 7fce6a4  |   0 | 7b44a5a  |  12 |
+| flx-ido                       |    0.6.1 | lib      | 7fce6a4  |   0 | 7b44a5a  |  12 |
+| flycheck-color-mode-line      |      0.3 | tag      | c85319f  |   1 | 9b69ab8  |   0 |
+| flycheck-deno                 |    0.1.0 | tag      | ea7a533  |   2 | c055a61  |   0 |
+| flycheck-eask                 |    0.1.0 | tag      | ca1de9d  |  20 | bdeab34  |   0 |
+| flycheck-mmark                |    0.1.0 | tag      | b73b40c  |   8 | b4bb3ce  |   0 |
+| flycheck-nimsuggest           |    0.8.1 | diverged | 8b1c69e  |   4 | c46f95a  |   4 |
+| flycheck-pony                 |    0.3.0 | tag      | 22787cf  |   1 | 5d804b0  |   0 |
+| flycheck-status-emoji         |      1.3 | tag      | 4bd113a  |   2 | 3026f18  |   0 |
+| flycheck-yamllint             |    0.1.0 | tag      | aa211b1  |   4 | 110d310  |   0 |
+| flymake-eask                  |    0.1.0 | tag      | 5e1a3ef  |   3 | aa7fc4d  |   0 |
+| flymake-phpcs                 |      1.1 | tag      | f947ba3  |   3 | a4d3834  |   0 |
+| flymake-quickdef              |    1.0.0 | tag      | 150c583  |   6 | bb35869  |   0 |
+| flymake-rakudo                |    0.1.0 | tag      | f8e3d03  |   3 | c56e8e9  |   0 |
+| flyspell-correct              |    1.0.0 | tag      | a5a41c0  |   3 | c069122  |   0 |
+| flyspell-correct-avy-menu     |    1.0.0 | tag      | a5a41c0  |   3 | c069122  |   0 |
+| flyspell-correct-helm         |    1.0.0 | tag      | a5a41c0  |   3 | c069122  |   0 |
+| flyspell-correct-ivy          |    1.0.0 | tag      | a5a41c0  |   3 | c069122  |   0 |
+| flyspell-correct-popup        |    1.0.0 | tag      | a5a41c0  |   3 | c069122  |   0 |
+| fn                            |    0.1.2 | tag      | 2842e3c  |  12 | 463cd9b  |   0 |
+| fold-this                     |    0.3.0 | lib      | 90b41d7  |   0 | c3912c7  |  12 |
+| folio-theme                   |    0.1.0 | tag      | 247280f  |  12 | 885380d  |   0 |
+| foreman-mode                  |    0.0.1 | tag      | e90d2b5  |  23 | 7f6b36b  |   0 |
+| friendly-tramp-path           |    0.1.0 | tag      | be27141  |  18 | 6abd576  |   0 |
+| frontside-javascript          |    1.0.0 | tag      | 1881653  |  23 | a8d5635  |   0 |
+| fsharp-ts-mode                |    0.1.0 | tag      | 0d7b1e6  |  30 | b8317cd  |   0 |
+| fuzzy                         |      0.3 | lib      | 122939e  |   0 | 6564f88  |   3 |
+| geiser-chez                   |     0.18 | lib      | 04ab438  |   0 | 988d9f7  |   1 |
+| geiser-overlay                |    1.1.0 | tag      | 6e2eaf7  |   1 | b9a353a  |   0 |
+| genrnc                        |    0.1.0 | tag      | da75b19  |   7 | 553c5ec  |   0 |
+| geolocation                   |    0.2.0 | tag      | 83ab28e  |  20 | 9040fc7  |   0 |
+| ghq                           |    0.2.0 | lib      | a5de31e  |   0 | dfc6770  |   1 |
+| git-backup                    |    0.0.1 | tag      | e28d7af  |   2 | 5f6724f  |   0 |
+| git-commit-insert-issue       |    0.4.1 | tag      | 8a40300  |   4 | ecd93c5  |   0 |
+| git-grep-transient            |    0.1.1 | tag      | c9eb6d7  |   1 | 869d06b  |   0 |
+| git-sync-mode                 |    0.5.0 | tag      | abdb08a  |  19 | ceb862f  |   0 |
+| git-wip-timemachine           |      1.0 | tag      | 7da7f2a  |  26 | 2f043a2  |   0 |
+| github-notifier               |      0.1 | tag      | f8d011e  |  11 | 2db60c0  |   0 |
+| gntp                          |      0.1 | tag      | 7675711  |  13 | 0a4b662  |   0 |
+| gnus-x-gm-raw                 |    0.0.1 | tag      | 978bdfc  |   1 | c2c8c5e  |   0 |
+| go-imenu                      |    0.1.0 | tag      | fc1566f  |   2 | 61ab1ec  |   0 |
+| go-scratch                    |    0.0.1 | tag      | 3f68cbc  |   1 | be4cd41  |   0 |
+| gorepl-mode                   |    1.0.0 | lib      | 17e0259  |   0 | 22c29d9  |   1 |
+| gptel-commit                  |    0.2.0 | tag      | 4ca046e  |   1 | 4dc094b  |   0 |
+| gptel-cpp-complete            |    0.3.0 | tag      | 650e407  |   1 | 6bc912b  |   0 |
+| graphql-doc                   |    0.2.1 | tag      | 6ba7961  |   2 | cffa7fa  |   0 |
+| gruber-darker-theme           |      0.6 | lib      | 0c08d77  |   0 | 7227808  |  27 |
+| gsnip                         |    0.1.0 | tag      | c8bff61  |   7 | ff1967b  |   0 |
+| guide-key-tip                 |    0.0.1 | tag      | e08b258  |   5 | c796d32  |   0 |
+| guru-mode                     |      1.0 | tag      | 9d0aff6  |   2 | 3274661  |   0 |
+| gxref                         |      0.1 | tag      | 15723a9  |  18 | e8d35fd  |   0 |
+| haskell-snippets              |    0.1.0 | tag      | bcf12cf  |   9 | a86f27e  |   0 |
+| haskell-tab-indent            |      0.3 | tag      | 1127f46  |  19 | 9cecda4  |   0 |
+| hcl-mode                      |      0.3 | tag      | 6a6daf3  |   1 | 1f65f23  |   0 |
+| helm-apt                      |      1.1 | tag      | f020465  |   1 | ccca9b3  |   0 |
+| helm-backup                   |    1.1.1 | lib      | 45a86a4  |   0 | 691fe54  |   1 |
+| helm-commandlinefu            |      0.3 | tag      | e11cd3e  |   1 | 83839c0  |   0 |
+| helm-ispell                   |      0.1 | tag      | 640723a  |   4 | 8d216d8  |   0 |
+| helm-ls-git                   |    1.9.4 | lib      | dd9ef9f  |   0 | 35b3a54  |  46 |
+| helm-org                      |      1.0 | tag      | 3a20d0e  |   9 | d7f8200  |   0 |
+| helm-pages                    |    0.1.1 | lib      | e334ca3  |   0 | 3ebdbad  |   3 |
+| helm-perspeen                 |    0.1.2 | tag      | aec145d  |   1 | d758090  |   0 |
+| helm-project-persist          |    1.0.0 | tag      | df63a21  |   4 | 31f0fa4  |   0 |
+| helm-purpose                  |      0.1 | tag      | 115a9d6  |   2 | 190df96  |   0 |
+| helm-rg                       |      0.1 | lib      | 96dcbeb  |   0 | 88715f4  | 148 |
+| helm-xref                     |      1.0 | lib      | 9764eab  |   0 | ea0e4ed  |   1 |
+| help-find-org-mode            |    1.0.0 | tag      | c6fa2c8  |   7 | ae53704  |   0 |
+| hiccup-cli                    |    0.1.0 | tag      | cfbb957  |   9 | 863aa81  |   0 |
+| highlight-quoted              |      0.1 | tag      | cdd7164  |   1 | cddc276  |   0 |
+| himalaya                      |      0.3 | lib      | 3e4e9dc  |   0 | 108e275  |  11 |
+| hmac                          |      1.0 | tag      | f2b99a9  |   2 | b6642d7  |   0 |
+| home-end                      |      1.0 | tag      | 30676ce  |   6 | 93801cd  |   0 |
+| howm                          |    1.5.6 | tag      | 7e49045  |   1 | b4108d7  |   0 |
+| httpcode                      |      0.1 | tag      | 2c8eb3b  |   7 | caabb07  |   0 |
+| huecycle                      |    1.0.0 | tag      | c343b20  |  16 | bf6af81  |   0 |
+| iceberg-theme                 |    1.0.0 | lib      | 04b8d04  |   0 | 183b41e  |   1 |
+| icomplete-vertical            |      0.3 | tag      | a4c65f2  |   1 | 34e70ec  |   0 |
+| ido-complete-space-or-hyphen  |      1.3 | tag      | d124424  |   1 | 744c14f  |   0 |
+| ido-completing-read+          |     4.14 | tag      | c97f0d0  |  17 | 3dbe308  |   0 |
+| idomenu                       |      0.1 | tag      | 5daaf7e  |   1 | 4b0152d  |   0 |
+| ignoramus                     |    0.7.4 | diverged | 00385fc  |   9 | b37dc7c  |  10 |
+| imenu-extra                   |    0.0.1 | tag      | 2bd6d28  |   1 | 978b527  |   0 |
+| indentinator                  |    1.0.0 | lib      | 96f569f  |   0 | c9553f4  |   1 |
+| indigo                        |   0.11.1 | diverged | f930563  |   1 | 688a9c5  |   1 |
+| info-beamer                   |      0.1 | tag      | f65e89a  |  16 | 327f9e9  |   0 |
+| info-nav                      |    1.0.3 | tag      | eede340  |   3 | 213cd89  |   0 |
+| initsplit                     |      1.6 | lib      | 950bdc5  |   0 | 5d51986  |  41 |
+| intel-hex-mode                |    0.1.3 | tag      | e83c94e  |  10 | e20e9b9  |   0 |
+| iplayer                       |      0.1 | tag      | 48b664e  |  15 | 56bbe66  |   0 |
+| ix                            |      0.7 | tag      | 498dac6  |   1 | 47632ca  |   0 |
+| jedi-core                     |    0.2.8 | lib      | 9d5f291  |   0 | 3a9c503  |   1 |
+| jeison                        |    1.0.0 | tag      | 4b68ba9  |   4 | 1e2c0ca  |   0 |
+| jinja2-mode                   |      0.2 | lib      | cfaa7bb  |   0 | 03e5430  |   6 |
+| journalctl-mode               |      1.1 | tag      | aef9162  |   2 | 9efa6b9  |   0 |
+| js-auto-format-mode           |    1.1.1 | tag      | 29d245b  |   1 | 59caa13  |   0 |
+| json-rpc                      |    0.0.1 | tag      | 81a5a52  |  14 | 2cae684  |   0 |
+| jsonian                       |    0.1.0 | tag      | 43ab410  |  83 | 8314411  |   0 |
+| julia-vterm                   |     0.29 | tag      | 1cf2958  |   1 | 7f3321e  |   0 |
+| kele                          |    0.7.0 | lib      | ddaae42  |   0 | 84fb2ed  |   3 |
+| key-assist                    |      1.0 | tag      | dda0261  |  10 | 8dd5459  |   0 |
+| key-combo                     |      1.6 | diverged | 0bc0cf6  |   1 | 09a917b  |   1 |
+| keypress-multi-event          |      1.0 | tag      | 9de65a2  |   7 | 420201e  |   0 |
+| keytar                        |    0.1.2 | lib      | 1797232  |   0 | 5b87a6b  |  14 |
+| kusanagi-theme                |    0.1.0 | tag      | 9bc24e1  |   5 | f378358  |   0 |
+| leadkey                       |    0.2.0 | tag      | 61042ef  |   9 | 56c6296  |   0 |
+| leaf-manager                  |    1.0.0 | lib      | f2ae35e  |   0 | b9aaa53  |   5 |
+| license-templates             |    0.1.3 | tag      | ef80eff  |   1 | 9316dd3  |   0 |
+| ligature                      |      1.0 | lib      | b732c7c  |   0 | b68eb47  |   2 |
+| linum-relative                |      0.6 | tag      | 896df4b  |   1 | 9fd6c7a  |   0 |
+| liquidmetal                   |    1.3.0 | tag      | 32ddd9b  |   4 | 707966d  |   0 |
+| lister                        |    0.9.6 | tag      | 84fbba7  |   1 | 4838776  |   0 |
+| lit-mode                      |    0.1.1 | tag      | c61c403  |   3 | e5e629d  |   0 |
+| lithium                       |    0.1.1 | lib      | 8d97cec  |   0 | e9d14e3  |   3 |
+| live-code-talks               |    0.2.1 | tag      | 3a2ecdb  |   3 | 965d1d9  |   0 |
+| logms                         |    0.3.1 | lib      | 68bab96  |   0 | 0c3fdba  |   1 |
+| lsp-dart                      |   1.24.3 | tag      | f51c80f  |   1 | 414ef01  |   0 |
+| lsp-docker                    |    1.0.0 | tag      | ce291d0  |  82 | 0181023  |   0 |
+| lsp-grammarly                 |    0.3.0 | lib      | fe47a75  |   0 | 709c522  |   5 |
+| lsp-pyright                   |    0.3.0 | tag      | bf27f19  |   1 | 4e2a5ea  |   0 |
+| lua-mode                      | 20210802 | lib      | 7ee3feb  |   0 | ad639c6  |   4 |
+| magit-gitlab                  |    0.1.0 | tag      | cca91ae  |   8 | 2393fc9  |   0 |
+| magit-pre-commit              |    0.1.0 | tag      | 1b4056f  |  11 | 9e09090  |   0 |
+| make-color                    |      0.5 | tag      | aac38ff  |   1 | aa8fd3d  |   0 |
+| manage-minor-mode             |      1.1 | tag      | d07d269  |  15 | d4fe57b  |   0 |
+| mark-tools                    |      0.3 | lib      | 0e7ac25  |   0 | 0b8debf  |   1 |
+| markdown-toc                  |    0.1.6 | tag      | 29e5c0f  |   1 | 334d395  |   0 |
+| mbe                           |      0.1 | tag      | b022030  |   2 | 4c7b109  |   0 |
+| mediawiki                     |    4.1.0 | tag      | 6e08143  |   1 | 1bec0e0  |   0 |
+| meghanada                     |    1.3.2 | tag      | 59c46ca  |   1 | 4582818  |   0 |
+| mermaid-docker-mode           |    2.2.0 | tag      | ce5f941  |   1 | 9a0bf25  |   0 |
+| meyvn                         |      1.8 | tag      | 48c12b8  |   1 | b37094d  |   0 |
+| minimal-dashboard             |    0.1.4 | tag      | 260a074  |   1 | b67ae36  |   0 |
+| mint-mode                     |    2.0.0 | tag      | 7bb0f99  |   1 | df81e04  |   0 |
+| mlscroll                      |    0.2.5 | tag      | 5a7cfed  |   1 | 1ed7087  |   0 |
+| mock-fs                       |   0.10.2 | tag      | b15c342  |   1 | bc80747  |   0 |
+| mpmc-queue                    |    0.1.1 | lib      | 4775ddc  |   0 | df07d6b  |   3 |
+| mqtt-mode                     |    0.1.0 | tag      | 613e70e  |   8 | 90a539a  |   0 |
+| mu4e-llm                      |    0.1.0 | tag      | 80cd1e8  |   1 | b130a24  |   0 |
+| mugur                         |      2.0 | tag      | b8ebfd1  |   9 | b8725fb  |   0 |
+| mutype                        |    0.1.0 | tag      | 74e59fe  |  10 | c9db547  |   0 |
+| myrddin-mode                  |      0.1 | tag      | b996da5  |  10 | 50f5b8a  |   0 |
+| navi-mode                     |      2.0 | tag      | 5c979b3  |   6 | 7432c02  |   0 |
+| neil                          |   0.3.70 | tag      | 2cdd7c6  |   7 | 196e8f7  |   0 |
+| nerd-icons-ibuffer            |    1.0.0 | tag      | 18c00c0  |   8 | 1e9429e  |   0 |
+| night-owl-theme               |    0.1.0 | tag      | 3d1b6b3  |  22 | 93f01e6  |   0 |
+| nim-mode                      |    0.4.1 | lib      | 86abed2  |   0 | 68ad8d4  |   2 |
+| nixos-options                 |    0.0.1 | tag      | 5fc8fa2  |  20 | 83b56b8  |   0 |
+| noccur                        |      0.2 | tag      | 6cc02ce  |   3 | d2a8731  |   0 |
+| nodejs-repl                   |    0.2.5 | tag      | cc74729  |   9 | 77a864c  |   0 |
+| nodemcu-mode                  |    0.1.0 | tag      | 8effd9f  |   9 | 1da5857  |   0 |
+| noman                         |      0.6 | tag      | 953e376  |   1 | ac29794  |   0 |
+| nordic-night-theme            |    2.0.3 | diverged | 608af63  |   1 | bc7264f  |   1 |
+| notmuch-labeler               |      0.1 | tag      | d65d112  |  16 | 6fa87dd  |   0 |
+| nrepl-sync                    |    0.3.1 | tag      | 471a08d  |   2 | 9506238  |   0 |
+| nsis-mode                     |     0.44 | lib      | f1bf701  |   0 | 331d5fd  |   1 |
+| ob-base64                     |    1.1.6 | tag      | 6d3ef9d  |   2 | be59e8e  |   0 |
+| ob-coffeescript               |    1.0.0 | tag      | b70f3d8  |  15 | 452cd1f  |   0 |
+| ob-compile                    |      0.4 | tag      | d9c3e44  |   1 | 2b614d1  |   0 |
+| ob-git-permalink              |    0.1.0 | lib      | 933bead  |   0 | 2aee2d3  |   8 |
+| ob-gleam                      |    0.1.1 | lib      | 22fae3e  |   0 | 31a521c  |   1 |
+| ob-llm                        |    0.1.0 | tag      | 35d14e2  |   2 | 7af86f2  |   0 |
+| ob-solidity                   |    0.0.1 | lib      | d0ffe51  |   0 | 67263e9  |   1 |
+| ob-ts-node                    |      0.4 | tag      | a480e19  |   1 | 4c82e3e  |   0 |
+| octicons                      |      0.1 | tag      | 77bb1a4  |   7 | c42d96d  |   0 |
+| olivetti                      |    2.0.7 | tag      | b64c0ac  |   1 | 2a535a8  |   0 |
+| open-color                    |    0.0.1 | tag      | 74cee7a  |  13 | 1ff1058  |   0 |
+| opener                        |    0.2.2 | tag      | c384f67  |   1 | ab75048  |   0 |
+| openfoam                      |     0.13 | tag      | 7808319  |   3 | 53de6a4  |   0 |
+| org-ac                        |    0.0.2 | tag      | 9cbbda7  |   2 | 54f1ae6  |   0 |
+| org-edit-latex                |    0.8.3 | lib      | 39cbc9a  |   0 | ecd9160  |   1 |
+| org-elp                       |      0.1 | lib      | f9d4804  |   0 | ff25703  |   4 |
+| org-gnome                     |      0.3 | tag      | 1012d47  |   3 | 0504e9b  |   0 |
+| org-grep                      |    1.3.3 | tag      | 715f91a  |   1 | d2f2c36  |   0 |
+| org-grimoire                  |    0.1.0 | tag      | 0a15e6b  |   9 | 547d4dd  |   0 |
+| org-id-cleanup                |    1.7.1 | tag      | 73d3f75  |   1 | b6bf794  |   0 |
+| org-incoming                  |      0.1 | tag      | 0eca164  |  30 | 538ca5d  |   0 |
+| org-inline-pdfcomment         |    1.0.2 | tag      | 0ff90ae  |   1 | a6f76f3  |   0 |
+| org-ivy-search                |    0.1.8 | tag      | 5aa4189  |   1 | 33eb563  |   0 |
+| org-link-travis               |    0.0.1 | tag      | 596615a  |   4 | b84c701  |   0 |
+| org-links                     |      0.4 | tag      | d46c02e  |  14 | b5970ee  |   0 |
+| org-newtab                    |    0.1.1 | tag      | eca494a  |  14 | 144cefe  |   0 |
+| org-noter                     |    1.6.1 | diverged | 284b425  |   2 | ac01410  |   1 |
+| org-pretty-tags               |    0.2.2 | lib      | 549fa69  |   0 | 13bc9bd  |   1 |
+| org-protocol-jekyll           |      0.1 | tag      | c1ac467  |   7 | d4385e6  |   0 |
+| org-reverse-datetree          |    0.4.4 | tag      | 8466a35  |   1 | dac2a7b  |   0 |
+| org-social                    |     2.13 | lib      | 1dbc252  |   0 | 69cd465  |   1 |
+| org-time-budgets              |    1.0.1 | tag      | f2a8fe3  |   2 | 530dd4c  |   0 |
+| org-tree-slide-pauses         |    0.1.0 | tag      | 80d6e92  |   2 | 60a5d48  |   0 |
+| origami-predef                |      1.0 | tag      | edcba97  |  10 | e396dfa  |   0 |
+| osx-plist                     |    2.0.0 | tag      | bbed74d  |  12 | f5247f0  |   0 |
+| outorg                        |      2.0 | tag      | e946cda  |   5 | 1b060a7  |   0 |
+| overleaf                      |    1.1.5 | tag      | dc88dd7  |   3 | ac2bf8a  |   0 |
+| ox-beamer-lecture             |      1.0 | tag      | 77546ea  |  36 | b5e3603  |   0 |
+| ox-ioslide                    |      0.2 | tag      | e81f7a6  |   7 | b40114e  |   0 |
+| ox-json                       |    0.4.0 | tag      | 3fa63a2  |   1 | 2c794ee  |   0 |
+| ox-review                     |    0.3.0 | tag      | 470297c  |   3 | f7dc418  |   0 |
+| palimpsest                    |      1.1 | tag      | f474b3a  |   3 | 5310c4a  |   0 |
+| panda-theme                   |      0.1 | tag      | ae24179  |   7 | 73de7dd  |   0 |
+| pandoc                        |    0.0.1 | tag      | 0f59533  |   5 | 51de6ea  |   0 |
+| parinfer-rust-mode            |    0.9.3 | tag      | 044c3fe  |   5 | d617b2e  |   0 |
+| pass                          |      2.0 | lib      | 35e3f86  |   0 | ed7031c  |  12 |
+| pastelmac-theme               |      1.0 | tag      | bead217  |   5 | 6a9ae3e  |   0 |
+| pathify                       |      0.1 | tag      | 335332a  |   3 | bbfaffd  |   0 |
+| pcre2el                       |     1.12 | lib      | 7ba65df  |   0 | 018531b  |   1 |
+| pcsv                          |    1.4.0 | tag      | aa421d1  |   2 | 59297dd  |   0 |
+| pd-remote                     |    1.2.0 | tag      | dcd6809  |   6 | 72300ce  |   0 |
+| perspective-exwm              |    0.2.0 | tag      | 01d51f5  |   2 | 1117796  |   0 |
+| phpunit                       |   0.17.1 | lib      | 4212307  |   0 | fe6bc91  |   2 |
+| pif                           |    0.0.7 | diverged | 85e5552  |   1 | 72978dd  |   1 |
+| pinboard-popular              |    0.1.2 | lib      | df6f592  |   0 | c0bc76c  |   2 |
+| poetry                        |    0.2.0 | tag      | 2cbc690  |  19 | d876522  |   0 |
+| point-pos                     |      0.1 | tag      | 4cd0f8c  |   6 | e6bd814  |   0 |
+| pony-snippets                 |    0.0.1 | tag      | 56018b2  |  29 | fcdacd9  |   0 |
+| power-mode                    |    0.1.0 | tag      | 313698d  |   1 | 2b9326b  |   0 |
+| ppp                           |    1.0.0 | lib      | 6aabd69  |   0 | 86dad69  |  51 |
+| prettier-rc                   |    0.1.0 | tag      | eaef4cd  |  14 | 33894b0  |   0 |
+| prog-fill                     |    1.0.0 | tag      | 3fbf7da  |   1 | 761d45a  |   0 |
+| projekt                       |      0.1 | tag      | 107232c  |  11 | 2aa09a0  |   0 |
+| promise                       |      1.1 | tag      | 53e1dfe  |  21 | 7adac1f  |   0 |
+| pt                            |    0.0.3 | tag      | a539dc1  |   1 | cc650c3  |   0 |
+| ptree                         |    0.1.0 | tag      | 23cb909  |   1 | f2838fe  |   0 |
+| punpun-themes                 |    0.0.3 | lib      | a0b2644  |   0 | 735cedc  |   4 |
+| pyramid                       |      0.1 | tag      | 59d7ec0  |  51 | ed38f97  |   0 |
+| python-isort                  |    1.0.0 | tag      | 4ba3dd7  |   1 | 935ab07  |   0 |
+| python-mode                   |    6.3.1 | tag      | fdd3b2e  | 164 | dcb3760  |   0 |
+| quakec-mode                   |      0.1 | tag      | 8ac7290  |  96 | cc11ded  |   0 |
+| quelpa-leaf                   |    0.0.1 | tag      | d367e3c  |   2 | 20e9894  |   0 |
+| quelpa-use-package            |    0.0.1 | tag      | 00ce667  |  32 | 190ab3c  |   0 |
+| quiet                         |      0.1 | tag      | aa3a6e0  |   9 | 63ad68a  |   0 |
+| ranger                        |  0.9.8.5 | lib      | 584e4ae  |   0 | 4d3a9c0  |  51 |
+| reazon                        |    0.4.1 | lib      | 21a4218  |   0 | da3c4a8  |   1 |
+| region-state                  |      0.1 | tag      | 549c5f1  |  33 | 9d42868  |   0 |
+| requirejs                     |      1.1 | tag      | 7d73453  |  12 | 40c7f11  |   0 |
+| revbufs                       |      1.2 | lib      | 74dc219  |   0 | df3c02d  |   6 |
+| reverse-theme                 |      0.3 | tag      | 3105c95  |   1 | 13d0821  |   0 |
+| rgb                           |    2.0.0 | tag      | 4aab5a5  |   7 | 979798f  |   0 |
+| rigid-tabs                    |      1.0 | tag      | c7c6b72  |   7 | 2130b74  |   0 |
+| rimel                         |    0.1.1 | tag      | 3531488  |   3 | 0f3842e  |   0 |
+| robot-log                     |    0.1.4 | tag      | 26da475  |   3 | 000b04b  |   0 |
+| romanian-holidays             |    0.0.1 | tag      | 96c9983  |   9 | 99e0322  |   0 |
+| rufo                          |    0.3.0 | tag      | 4e7413f  |   1 | 550651c  |   0 |
+| ruled-switch-buffer           |    0.1.0 | tag      | 99b53f7  |   1 | 8d7a0b2  |   0 |
+| run-command                   |    1.0.0 | tag      | e44bc5f  |   7 | 904f204  |   0 |
+| runner                        |      1.8 | tag      | a211d57  |   1 | e7394d7  |   0 |
+| russian-calendar              |    0.1.2 | tag      | 23d2220  |   7 | 089f91a  |   0 |
+| salesforce-utils              |      1.0 | tag      | 73328ba  |   2 | 1ccf21b  |   0 |
+| scratch-comment               |    1.0.0 | lib      | d62665e  |   0 | cf3e967  |   1 |
+| scss-mode                     |    0.5.0 | tag      | d663069  |   3 | 0a8247b  |   0 |
+| selected-window-contrast      |    0.4.1 | tag      | ccf6687  |   1 | 6077928  |   0 |
+| sensei                        |   0.45.2 | lib      | 3129584  |   0 | 4257ca1  |  82 |
+| sequential-yank               |    0.1.3 | tag      | 3c7f98a  |   1 | 9b0a4a0  |   0 |
+| shell-split-string            |      0.1 | tag      | 6d01c92  |  31 | c395046  |   0 |
+| shell-toggle                  |    1.3.1 | tag      | 9820b0a  |   1 | 84aa0b5  |   0 |
+| shelltest-mode                |      1.1 | tag      | fead97c  |  10 | ff65e99  |   0 |
+| shrink-path                   |    0.3.1 | diverged | 9b8cfb5  |   2 | 967a702  |   2 |
+| side-hustle                   |    0.3.0 | tag      | 0ac8dfa  |   1 | 252c924  |   0 |
+| sideline                      |    0.2.0 | tag      | 795673c  |   3 | d30047d  |   0 |
+| sideline-blame                |    0.1.0 | tag      | c3721ee  |   8 | b312e29  |   0 |
+| sideline-eglot                |    0.1.0 | tag      | 158e881  |   4 | 2da5b50  |   0 |
+| sideline-lsp                  |    0.1.0 | tag      | afe8995  |  12 | eae363e  |   0 |
+| sift                          |    0.2.0 | tag      | 8c3f3d1  |   6 | 28147df  |   0 |
+| silkworm-theme                |      0.1 | tag      | 7951b53  |   3 | 5ef1140  |   0 |
+| simpleclip                    |   1.0.10 | tag      | d327abe  |   1 | 1f50485  |   0 |
+| sketch-themes                 |      1.0 | diverged | df81826  |   1 | 44bab87  |   2 |
+| slime                         |     2.32 | diverged | 2fd4c2f0 |   1 | c8a5d3a2 |   2 |
+| slime-company                 |      1.7 | tag      | e4f012b  |   1 | ffa3ea6  |   0 |
+| sly                           |   1.0.43 | tag      | eb67be96 |   2 | 613f597e |   0 |
+| smart-semicolon               |    0.2.1 | lib      | c110966  |   0 | dd52a3e  |   2 |
+| smartparens                   |   1.11.0 | lib      | 4873352  |   0 | 6cd739a  | 123 |
+| smex                          |      3.0 | tag      | 97b4a4d  |   1 | c0f169a  |   0 |
+| snazzy-theme                  |      1.0 | tag      | 578d7eb  |   2 | 7594147  |   0 |
+| sol-mode                      |    0.1.0 | tag      | 93d96af  |   2 | 42ede18  |   0 |
+| speedbar-git-respect          |    0.1.1 | diverged | 9663b7d  |   1 | 0042aaf  |   1 |
+| splitjoin                     |      0.1 | tag      | 0eb91e7  |  14 | 8692fbb  |   0 |
+| srv                           |      0.2 | tag      | 714387d  |   1 | b1eb7b1  |   0 |
+| status                        |      0.3 | tag      | b62c74b  |  13 | c16a13d  |   0 |
+| subatomic-theme               |    1.8.1 | lib      | 6a4086a  |   0 | 9d0ac6a  |   2 |
+| switch-buffer-functions       |    0.0.1 | tag      | e1bccff  |   4 | 057b8db  |   0 |
+| swoop                         |      1.0 | tag      | de2d29e  |  14 | 8c88da7  |   0 |
+| syntax-subword                |      0.2 | tag      | 01b27fe  |   3 | 700f19b  |   0 |
+| tangonov-theme                |    1.5.1 | diverged | ab5d758  |   1 | e294fdc  |   1 |
+| tao-theme                     |    1.1.1 | lib      | af142b4  |   0 | 5525e49  |  28 |
+| term-alert                    |      1.3 | tag      | 093afcb  |   2 | d2eea58  |   0 |
+| termbright-theme              |      1.0 | tag      | bec6ab1  |   4 | cb883eb  |   0 |
+| terminal-here                 |      2.0 | tag      | c16a500  |  17 | 427fc2d  |   0 |
+| terraform-docs                |      0.1 | tag      | 94a7899  |  10 | fcd051d  |   0 |
+| test-cockpit                  |    0.1.0 | tag      | 75711b5  |  44 | 7831b63  |   0 |
+| textsize                      |      3.0 | tag      | df91392  |   2 | c445af6  |   0 |
+| tide                          |    5.1.3 | tag      | bb09bcc  |   3 | 3fbbc11  |   0 |
+| timer-revert                  |      0.1 | tag      | 31ad8d9  |  10 | c9eb4cd  |   0 |
+| timesheet                     |    0.5.0 | tag      | 511751b  |   1 | f869763  |   0 |
+| tmux-csi-u                    |    0.2.0 | tag      | 38e95db  |   3 | 3c40033  |   0 |
+| total-lines                   |    0.2.0 | diverged | 58a9fb0  |   1 | c762f08  |   1 |
+| tp                            |      0.9 | tag      | a83cd42  |   1 | 4a1aa2f  |   0 |
+| tr-ime                        |    0.5.0 | tag      | 87f0677  |   4 | 9f5e6fd  |   0 |
+| trailing-newline-indicator    |    0.3.7 | tag      | 52af1d7  |   1 | f2c66c2  |   0 |
+| transducers                   |    1.5.0 | tag      | 7d36c9c  |   1 | 737d3f0  |   0 |
+| transwin                      |    0.1.4 | tag      | ed0156a  |   4 | 443240e  |   0 |
+| tree-sitter                   |   0.19.4 | tag      | 8f0bd38  |   3 | d991ab8  |   0 |
+| treemacs-nerd-icons           |    0.0.1 | tag      | 9876cb4  |  19 | 710002c  |   0 |
+| try                           |    0.0.1 | tag      | 271b0a3  |  18 | d0e1e8d  |   0 |
+| tsc                           |   0.19.4 | tag      | 8f0bd38  |   3 | d991ab8  |   0 |
+| tss                           |    0.6.0 | tag      | 1f302de  |   6 | ba5d4aa  |   0 |
+| typescript-mode               |      0.4 | lib      | b369d7d  |   0 | 2a58631  |   1 |
+| typewriter-roll-mode          |    1.2.2 | tag      | dd6738e  |   1 | ad582e9  |   0 |
+| typo-suggest                  |    0.0.4 | tag      | 938fdad  |   2 | cf390c1  |   0 |
+| ubuntu-theme                  |    0.5.2 | diverged | 4b544f9  |   3 | 88b0eef  |   2 |
+| ucs-utils                     |    0.8.4 | lib      | cbfd42f  |   0 | 91b9e02  |   1 |
+| ue                            |    1.0.9 | tag      | 7819d5b  |   1 | f0726b5  |   0 |
+| unicad                        |    1.1.7 | tag      | a5fd4e3  |  11 | ad1704a  |   0 |
+| unicode-escape                |      1.1 | tag      | b9cee7a  |   3 | 1606651  |   0 |
+| unisonlang-mode               |    0.2.0 | tag      | f793430  |   4 | d0f24dd  |   0 |
+| use-package-x                 |    0.0.1 | tag      | 2f679f0  |  41 | 489168b  |   0 |
+| uuidgen                       |      1.2 | lib      | 7b728c1  |   0 | cebbe09  |   1 |
+| v2ex-mode                     |      0.2 | lib      | 7a59ac3  |   0 | b7d19bb  |   1 |
+| vagrant                       |    0.6.2 | lib      | 636ce2f  |   0 | a232b73  |   1 |
+| vline                         |     1.11 | lib      | bc29e08  |   0 | 8cc7947  |   4 |
+| vs-dark-theme                 |      2.0 | tag      | b350d51  |   3 | 9bc13a5  |   0 |
+| vuiet                         |      1.0 | tag      | 4e15dac  |  39 | a41e04c  |   0 |
+| wgrep                         |    3.0.0 | tag      | b4d6928  |   7 | 2d1c050  |   0 |
+| wgrep-ack                     |    1.0.0 | tag      | ff3cf63  |   1 | 66538a1  |   0 |
+| wgrep-ag                      |    3.0.0 | tag      | ff3cf63  |   6 | 2d1c050  |   0 |
+| wgrep-helm                    |    3.0.0 | tag      | ff3cf63  |   6 | 2d1c050  |   0 |
+| wgrep-pt                      |    1.0.0 | tag      | ff3cf63  |   1 | 66538a1  |   0 |
+| widget-mvc                    |    0.0.2 | tag      | 2576e6f  |   2 | 8d0357d  |   0 |
+| wiki-nav                      |    1.0.2 | tag      | cd0bf4a  |   4 | 99a5342  |   0 |
+| wildcharm-light-theme         |      0.7 | tag      | ab0ed9c  |   4 | cd887cf  |   0 |
+| wildcharm-theme               |      0.7 | tag      | ab0ed9c  |   4 | cd887cf  |   0 |
+| with-simulated-input          |      3.0 | tag      | ee4d2b7  |   9 | 07bdfbe  |   0 |
+| with-venv                     |    0.0.2 | tag      | c349795  |   1 | b2eadf1  |   0 |
+| wolfram                       |      1.2 | tag      | a172712  |   1 | be7aad4  |   0 |
+| worf                          |    0.1.0 | lib      | f367554  |   0 | dae0d51  |  66 |
+| xml-format                    |    1.0.0 | tag      | 2861c4e  |   2 | 670ba3d  |   0 |
+| xterm-color                   |      2.0 | lib      | 137dfec  |   0 | 29a0916  |   4 |
+| yard-mode                     |      0.1 | tag      | 78792f6  |  15 | 804d4f4  |   0 |
+| yarn-mode                     |      1.0 | tag      | 9989100  |   5 | cd8e617  |   0 |
+| yaxception                    |    1.0.0 | tag      | 5941de8  |   3 | 5785abd  |   0 |
+| ycmd                          |      1.2 | lib      | d042a67  |   0 | 43d690e  |   1 |
+| ydk-mode                      |    1.0.0 | tag      | f3f125b  |   4 | 2806f42  |   0 |
+| zero-input-panel-posframe     |    1.0.1 | tag      | 01d5a8f  |   1 | 9964748  |   0 |
+| zetteldeft                    |      0.3 | lib      | 271ea57  |   0 | 7892188  |   3 |
+| zk                            |      1.0 | tag      | ad82465  |  10 | c7039f3  |   0 |
+| zombie-trellys-mode           |    0.2.1 | tag      | 9e99d44  |   2 | 3bc44d2  |   0 |
+| zone-tmux-clock               |    0.0.1 | tag      | f8158aa  |   2 | 549d3b8  |   0 |
