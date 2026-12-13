@@ -107,8 +107,8 @@
 | gnu-elpa    |  154 |    154 |       |       |      148 |             |       |
 | nongnu-elpa |    0 |      0 |       |       |          |           3 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| github      | 5957 |   5957 |       |       |      241 |         218 |  5343 |
-| codeberg    |  250 |    250 |       |       |       32 |          53 |   204 |
+| github      | 5959 |   5959 |       |       |      242 |         218 |  5346 |
+| codeberg    |  251 |    251 |       |       |       34 |          53 |   204 |
 | gitlab      |  179 |    179 |       |       |       18 |           8 |   162 |
 | sourcehut   |  128 |    128 |       |       |       24 |           6 |    80 |
 | gnu         |    9 |      9 |       |       |       10 |           0 |     3 |
@@ -122,13 +122,13 @@
 | file        |    7 |      7 |       |       |          |             |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | orphaned    |  139 |    139 |       |       |          |             |   110 |
-| shelved     | 2205 |        |  2205 |       |          |             |    46 |
+| shelved     | 2208 |        |  2208 |       |          |             |    46 |
 | mirror      |      |        |       |       |          |             |    12 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | secondary   |      |        |       |       |          |             |   277 |
-| unreleased  |      |        |       |       |        6 |           0 |       |
+| unreleased  |      |        |       |       |        5 |           1 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| total       | 9893 |   7179 |  2205 |   512 |      526 |         295 |  6365 |
+| total       | 9899 |   7182 |  2208 |   512 |      528 |         296 |  6368 |
 
 - Most built-in packages are not mirrored.  They are included in the
   Epkg database, but no individual repositories exist for them on the
@@ -244,14 +244,13 @@
     :order-by [(asc name)]])
 #+end_src
 #+results: gnu-elpa-unreleased
-| Package (6)         | Elpa     |
-|---------------------+----------|
-| agitate             | github   |
-| emacs-lisp-intro-nl | codeberg |
-| prefixed-core       | internal |
-| shell-quasiquote    | internal |
-| sql-smie            | internal |
-| systemd             | internal |
+| Package (5)      | Elpa     |
+|------------------+----------|
+| agitate          | github   |
+| prefixed-core    | internal |
+| shell-quasiquote | internal |
+| sql-smie         | internal |
+| systemd          | internal |
 
 - 2020-12-14
   ee03829f90d25f62c2d36c5fef6f7b5eafb1040d
@@ -490,7 +489,7 @@
     :order-by [(asc packages:name)]])
 #+end_src
 #+results: melpa-shelved
-| Package (117)               | Url                                                                         |
+| Package (120)               | Url                                                                         |
 |-----------------------------+-----------------------------------------------------------------------------|
 | ag                          | https://github.com/Wilfred/ag.el                                            |
 | angular-mode                | https://github.com/rudolfolah/angularjs-mode                                |
@@ -514,6 +513,7 @@
 | dollaro                     | https://github.com/laynor/dollaro                                           |
 | drawille                    | https://github.com/josuah/drawille-el                                       |
 | e2wm-R                      | https://github.com/myuhe/e2wm-R.el                                          |
+| easy-after-load             | https://github.com/pd/easy-after-load                                       |
 | edit-at-point               | https://github.com/enoson/edit-at-point.el                                  |
 | edit-list                   | https://mwolson.org/static/dist/elisp/edit-list.el                          |
 | eglot-java                  | https://github.com/yveszoundi/eglot-java                                    |
@@ -588,7 +588,9 @@
 | pushover                    | https://git.flintfam.org/swf-projects/emacs-pushover.git                    |
 | pygn-mode                   | https://github.com/dwcoates/pygn-mode                                       |
 | quick-preview               | https://github.com/myuhe/quick-preview.el                                   |
+| quickref                    | https://github.com/pd/quickref.el                                           |
 | rainbow-blocks              | https://github.com/istib/rainbow-blocks                                     |
+| rc-mode                     | https://github.com/mrhmouse/rc-mode.el                                      |
 | redprl                      | https://github.com/RedPRL/sml-redprl                                        |
 | redshank                    | http://www.foldr.org/~michaelw/projects/redshank.git                        |
 | ripgrep                     | https://github.com/nlamirault/ripgrep.el                                    |

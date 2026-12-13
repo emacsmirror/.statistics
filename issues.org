@@ -38,7 +38,7 @@
                     (sort alist :key #'car))))
 #+end_src
 #+results: conflict
-| Feature (22)              | Package                  | Shelved | Slop |
+| Feature (21)              | Package                  | Shelved | Slop |
 |---------------------------+--------------------------+---------+------|
 | benchmark                 | benchmark                |         |      |
 | benchmark                 | fontsloth                |         |      |
@@ -46,14 +46,20 @@
 | byte-compile-local        | eglot-typescript-preset  |         |      |
 | checkdoc-local            | eglot-python-preset      |         |      |
 | checkdoc-local            | eglot-typescript-preset  |         |      |
+| ci                        | api-credit               |         | ✓    |
 | ci                        | ert-gwt                  |         | ✓    |
+| ci                        | full-gtd                 |         | ✓    |
 | ci                        | testcover-audit          |         | ✓    |
+| coverage                  | api-credit               |         | ✓    |
 | coverage                  | coverage                 |         |      |
 | coverage                  | ert-gwt                  |         | ✓    |
 | coverage                  | fontsloth                |         |      |
+| coverage                  | full-gtd                 |         | ✓    |
 | coverage                  | testcover-audit          |         | ✓    |
+| deps                      | api-credit               |         | ✓    |
 | deps                      | conda                    |         |      |
 | deps                      | ert-gwt                  |         | ✓    |
+| deps                      | full-gtd                 |         | ✓    |
 | deps                      | testcover-audit          |         | ✓    |
 | desert-theme              | color-theme-modern       |         |      |
 | desert-theme              | desert-theme             |         | ✓    |
@@ -81,11 +87,13 @@
 | org-links                 | org-special-block-extras |         |      |
 | package-lint-local        | eglot-python-preset      |         |      |
 | package-lint-local        | eglot-typescript-preset  |         |      |
+| perf                      | api-credit               |         | ✓    |
 | perf                      | ert-gwt                  |         | ✓    |
+| perf                      | full-gtd                 |         | ✓    |
 | perf                      | testcover-audit          |         | ✓    |
-| precommit-checks          | api-credit               |         | ✓    |
-| precommit-checks          | full-gtd                 |         | ✓    |
+| size                      | api-credit               |         | ✓    |
 | size                      | ert-gwt                  |         | ✓    |
+| size                      | full-gtd                 |         | ✓    |
 | size                      | testcover-audit          |         | ✓    |
 
 - greek-polytonic: debbugs, wontfix
@@ -123,7 +131,7 @@ and I don't feel like doing it anymore.
    (epkgs [name class] [mirrored*]))
 #+end_src
 #+results: unsatisfied
-| Package (56)             | Class     | Feature                    | Shelved Provider   |
+| Package (55)             | Class     | Feature                    | Shelved Provider   |
 |--------------------------+-----------+----------------------------+--------------------|
 | abv                      | codeberg  | abv-data                   |                    |
 | abv                      | codeberg  | daselt-dirs                |                    |
@@ -162,7 +170,6 @@ and I don't feel like doing it anymore.
 | imdb                     | github    | open-web                   |                    |
 | jabber                   | git       | jabber-omemo-core          |                    |
 | jest                     | github    | magit-popup                | magit-popup        |
-| jit-spell                | github    | elspell                    |                    |
 | kapacitor                | github    | magit-popup                | magit-popup        |
 | kubernetes               | github    | magit-popup                | magit-popup        |
 | lispy                    | github    | indium                     | indium             |
@@ -276,7 +283,7 @@ Someone else will have to pick up the slack.
              :order-by [(asc name)]])
 #+end_src
 #+results: assisted-by
-| Package (112)             | Assisted-by                                                        |
+| Package (115)             | Assisted-by                                                        |
 |---------------------------+--------------------------------------------------------------------|
 | adif                      | claude-opus-5                                                      |
 | agent-shell-attention     | Codex:gpt-6                                                        |
@@ -294,6 +301,7 @@ Someone else will have to pick up the slack.
 | brewpage                  | Claude Code:claude-fable-5-1                                       |
 | browser-gt                | Claude:claude-opus-4-7                                             |
 | chezmoi                   | Claude Code                                                        |
+| chirp                     | OpenAI Codex:gpt-6.2                                               |
 | claude-code-context       | Claude:claude-opus-4-7                                             |
 | clel                      | Claude:claude-opus-4-5                                             |
 | clutch                    | OpenAI Codex:gpt-5.6-sol, Claude code:fable-5                      |
@@ -339,6 +347,7 @@ Someone else will have to pick up the slack.
 | magent                    | Codex:GPT-5.6, Magent:deepseek-v4-pro                              |
 | magento-cache-clean       | Claude:claude-opus-5-5                                             |
 | magicalii-mode            | Claude:claude-opus-5-5                                             |
+| magit-flow                | Codex:gpt-6                                                        |
 | magit-gha-badge           | ECA:claude-opus-5                                                  |
 | magit-standup             | Claude:claude-opus-5                                               |
 | markdown-ts-appear        | OpenCode:gpt-5.6-sol                                               |
@@ -357,6 +366,7 @@ Someone else will have to pick up the slack.
 | nucleo-completion         | OpenAI Codex:gpt-5                                                 |
 | ob-agent-shell            | Claude Code                                                        |
 | ol-locate-file            | DeepSeek V4 Pro                                                    |
+| opencode                  | Opus:5.5                                                           |
 | org-draw                  | Claude:claude-opus-4-8                                             |
 | org-habit-ng              | Claude:claude-opus-4-8                                             |
 | org-relative-date         | Claude:claude-opus-4-8                                             |

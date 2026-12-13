@@ -69,14 +69,14 @@
 #+results: mirror-overview
 | License           | Count | Percent |
 |-------------------+-------+---------|
-| GPL-3.0-or-later  |  5218 |      73 |
+| GPL-3.0-or-later  |  5221 |      73 |
 | GPL-2.0-or-later  |   823 |      11 |
 | MIT               |   458 |       6 |
 | GPL-3.0-only      |   170 |       2 |
 | BSD-2-Clause      |    82 |       1 |
 | Apache-2.0        |    73 |       1 |
 | BSD-3-Clause      |    71 |       1 |
-| public-domain     |    64 |       1 |
+| public-domain     |    63 |       1 |
 | AGPL-3.0-or-later |    37 |       1 |
 | WTFPL             |    36 |       1 |
 | ISC               |    29 |       0 |
@@ -88,9 +88,9 @@
 | GPL-3.0           |     6 |       0 |
 | MPL-2.0           |     5 |       0 |
 | nil               |     4 |       0 |
+| 0BSD              |     4 |       0 |
 | LGPL-3.0-only     |     4 |       0 |
 | Zlib              |     4 |       0 |
-| 0BSD              |     3 |       0 |
 | EUPL-1.2          |     3 |       0 |
 | GPL-1.0-or-later  |     3 |       0 |
 | CECILL-2.1        |     2 |       0 |
@@ -110,9 +110,9 @@
 | Unicode-TOU       |     1 |       0 |
 | Vim               |     1 |       0 |
 |-------------------+-------+---------|
-| total GNU         |  6284 |      88 |
+| total GNU         |  6287 |      88 |
 |-------------------+-------+---------|
-| total             |  7179 |     100 |
+| total             |  7182 |     100 |
 
 ** Packages with unknown licenses
 #+name: mirror-unknown
@@ -160,11 +160,11 @@
 | License           | Count | Percent |
 |-------------------+-------+---------|
 | GPL-2.0-or-later  |  1186 |      54 |
-| GPL-3.0-or-later  |   701 |      32 |
+| GPL-3.0-or-later  |   703 |      32 |
 | GPL-2.0-only      |    61 |       3 |
 | public-domain     |    52 |       2 |
 | GPL               |    45 |       2 |
-| MIT               |    36 |       2 |
+| MIT               |    37 |       2 |
 | GPL-3.0-only      |    31 |       1 |
 | GPL-1.0-or-later  |    14 |       1 |
 | as-is             |    13 |       1 |
@@ -188,9 +188,9 @@
 | LGPL-2.1-or-later |     1 |       0 |
 | LGPL-3.0-or-later |     1 |       0 |
 |-------------------+-------+---------|
-| total GNU         |  2049 |      93 |
+| total GNU         |  2051 |      93 |
 |-------------------+-------+---------|
-| total             |  2205 |     100 |
+| total             |  2208 |     100 |
 
 ** Packages with unknown/custom licenses
 #+name: attic-unknown
