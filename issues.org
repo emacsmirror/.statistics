@@ -38,7 +38,7 @@
                     (sort alist :key #'car))))
 #+end_src
 #+results: conflict
-| Feature (21)              | Package                  | Shelved | Slop |
+| Feature (22)              | Package                  | Shelved | Slop |
 |---------------------------+--------------------------+---------+------|
 | benchmark                 | benchmark                |         |      |
 | benchmark                 | fontsloth                |         |      |
@@ -77,6 +77,9 @@
 | install-deps              | pilish                   |         | ✓    |
 | isbn                      | bookiez                  |         |      |
 | isbn                      | isbn                     |         |      |
+| lib-requires              | lib-requires             |         |      |
+| lib-requires              | rrepo-elp                |         |      |
+| lib-requires              | rrepo-fj                 |         |      |
 | llm-test                  | llm                      |         |      |
 | llm-test                  | llm-test                 |         |      |
 | lsp-tailwindcss           | lsp-mode                 |         |      |
@@ -131,7 +134,7 @@ and I don't feel like doing it anymore.
    (epkgs [name class] [mirrored*]))
 #+end_src
 #+results: unsatisfied
-| Package (55)             | Class     | Feature                    | Shelved Provider   |
+| Package (56)             | Class     | Feature                    | Shelved Provider   |
 |--------------------------+-----------+----------------------------+--------------------|
 | abv                      | codeberg  | abv-data                   |                    |
 | abv                      | codeberg  | daselt-dirs                |                    |
@@ -186,6 +189,7 @@ and I don't feel like doing it anymore.
 | org-semantic             | github    | pretty-tables-for-org      |                    |
 | ox-textile               | github    | org-test                   |                    |
 | ros                      | github    | docker-tramp               | docker-tramp       |
+| rrepo                    | codeberg  | ag                         | ag                 |
 | rustic                   | github    | helm-ag                    | helm-ag            |
 | scopeline                | github    | tree-sitter                | tree-sitter        |
 | sdml-mode                | github    | tree-sitter                | tree-sitter        |

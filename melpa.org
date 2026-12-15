@@ -634,16 +634,19 @@ Also see https://github.com/melpa/melpa/issues/7892.
             (epkgs [name class] [git gitlab codeberg sourcehut gnu nongnu]))
 #+end_src
 #+results: missing
-| Package (54)               | Link      |                                                        |
+| Package (69)               | Link      |                                                        |
 |----------------------------+-----------+--------------------------------------------------------|
 | abv                        | codeberg  | [[https://codeberg.org/nameiwillforget/abv][nameiwillforget/abv]]                                    |
+| action-proxy               | codeberg  | [[https://codeberg.org/ZeniesQis/action-proxy][ZeniesQis/action-proxy]]                                 |
 | atomizer                   | sourcehut | [[https://git.sr.ht/~flandrew/atomizer][flandrew/atomizer]]                                      |
 | awhile                     | sourcehut | [[https://git.sr.ht/~flandrew/awhile][flandrew/awhile]]                                        |
 | bidi                       | git       | [[http://www.emacswiki.org/cgi-bin/wiki.pl?CategoryBiDi]]  |
 | cfrac                      | sourcehut | [[https://git.sr.ht/~flandrew/cfrac][flandrew/cfrac]]                                         |
+| comic-reader               | codeberg  | [[https://codeberg.org/ZeniesQis/comic-reader][ZeniesQis/comic-reader]]                                 |
 | democratize                | sourcehut | [[https://git.sr.ht/~flandrew/democratize][flandrew/democratize]]                                   |
 | ee                         | gnu       | [[https://savannah.gnu.org/projects/ee][gnu:ee]]                                                 |
 | ei-interface               | codeberg  | [[https://codeberg.org/nameiwillforget/ei-interface][nameiwillforget/ei-interface]]                           |
+| elfeed-color               | codeberg  | [[https://codeberg.org/ZeniesQis/elfeed-color][ZeniesQis/elfeed-color]]                                 |
 | elpa-admin                 | git       |                                                        |
 | elwl                       | git       | [[https://git.gay/agnes-li/elwl]]                          |
 | erobot                     | git       | [[http://www.geocities.com/kensanata/emacs.html]]          |
@@ -658,12 +661,17 @@ Also see https://github.com/melpa/melpa/issues/7892.
 | goldendict                 | git       | [[https://repo.or.cz/goldendict.el.git]]                   |
 | gpicker                    | nongnu    | [[https://savannah.nongnu.org/projects/gpicker][nongnu:gpicker]]                                         |
 | gradle                     | sourcehut | [[https://git.sr.ht/~vhallac/gradle-el][vhallac/gradle-el]]                                      |
+| grid-select                | codeberg  | [[https://codeberg.org/ZeniesQis/grid-select][ZeniesQis/grid-select]]                                  |
+| gs-buf                     | codeberg  | [[https://codeberg.org/ZeniesQis/gs-buf][ZeniesQis/gs-buf]]                                       |
+| gs-fun                     | codeberg  | [[https://codeberg.org/ZeniesQis/gs-fun][ZeniesQis/gs-fun]]                                       |
+| gs-rrepo                   | codeberg  | [[https://codeberg.org/ZeniesQis/gs-rrepo][ZeniesQis/gs-rrepo]]                                     |
 | htmlr                      | git       | [[http://www.emacswiki.org/cgi-bin/wiki.pl?HtmlRendering]] |
 | kage-mode                  | codeberg  | [[https://codeberg.org/scip/kage-mode][scip/kage-mode]]                                         |
 | lakota-input               | sourcehut | [[https://git.sr.ht/~shoshin/lakota-input.git]]            |
 | lilypond                   | gnu       | [[https://savannah.gnu.org/projects/lilypond][gnu:lilypond]]                                           |
 | mailscripts                | git       |                                                        |
 | mark-copy-yank-things-mode | codeberg  | [[https://codeberg.org/scip/mark-copy-yank-things-mode][scip/mark-copy-yank-things-mode]]                        |
+| md-org                     | codeberg  | [[https://codeberg.org/ZeniesQis/md-org][ZeniesQis/md-org]]                                       |
 | mondo                      | sourcehut | [[https://git.sr.ht/~flandrew/mondo][flandrew/mondo]]                                         |
 | monorepo-cadadr            | codeberg  | [[https://codeberg.org/kutuptiyini/elisp][kutuptiyini/elisp]]                                      |
 | mu                         | git       |                                                        |
@@ -674,12 +682,19 @@ Also see https://github.com/melpa/melpa/issues/7892.
 | org-link-edit              | git       | [[https://git.kyleam.com/org-link-edit/about]]             |
 | org-reflect                | sourcehut | [[https://git.sr.ht/~flandrew/org-reflect][flandrew/org-reflect]]                                   |
 | orgreadme-fy               | sourcehut | [[https://git.sr.ht/~flandrew/orgreadme-fy][flandrew/orgreadme-fy]]                                  |
+| paravent                   | codeberg  | [[https://codeberg.org/ZeniesQis/paravent][ZeniesQis/paravent]]                                     |
+| persp-topics               | codeberg  | [[https://codeberg.org/ZeniesQis/persp-topics][ZeniesQis/persp-topics]]                                 |
 | piem                       | git       | [[https://git.kyleam.com/piem/about]]                      |
 | python-pep8                | git       |                                                        |
 | python-pylint              | git       |                                                        |
 | rdictcc                    | sourcehut | [[https://git.sr.ht/~tsdh/rdictcc][tsdh/rdictcc]]                                           |
 | really-simple-wiki         | git       | [[https://www.emacswiki.org/emacs/ReallySimpleWikiMode]]   |
 | riece                      | nongnu    | [[http://www.nongnu.org/riece][nongnu:riece]]                                           |
+| rrepo                      | codeberg  | [[https://codeberg.org/ZeniesQis/rrepo][ZeniesQis/rrepo]]                                        |
+| rrepo-elp                  | codeberg  | [[https://codeberg.org/ZeniesQis/rrepo-elp][ZeniesQis/rrepo-elp]]                                    |
+| rrepo-fj                   | codeberg  | [[https://codeberg.org/ZeniesQis/rrepo-fj][ZeniesQis/rrepo-fj]]                                     |
+| rrepo-pt                   | codeberg  | [[https://codeberg.org/ZeniesQis/rrepo-pt][ZeniesQis/rrepo-pt]]                                     |
+| screenshot-capture         | codeberg  | [[https://codeberg.org/ZeniesQis/screenshot-capture][ZeniesQis/screenshot-capture]]                           |
 | simple-pass                | git       | [[https://git.thanosapollo.org/simple-pass]]               |
 | slug                       | sourcehut | [[https://git.sr.ht/~flandrew/slug][flandrew/slug]]                                          |
 | sparkly                    | sourcehut | [[https://git.sr.ht/~flandrew/sparkly][flandrew/sparkly]]                                       |
