@@ -69,12 +69,12 @@
 #+results: mirror-overview
 | License           | Count | Percent |
 |-------------------+-------+---------|
-| GPL-3.0-or-later  |  5236 |      73 |
+| GPL-3.0-or-later  |  5235 |      73 |
 | GPL-2.0-or-later  |   823 |      11 |
-| MIT               |   458 |       6 |
-| GPL-3.0-only      |   170 |       2 |
+| MIT               |   455 |       6 |
+| GPL-3.0-only      |   169 |       2 |
 | BSD-2-Clause      |    82 |       1 |
-| Apache-2.0        |    73 |       1 |
+| Apache-2.0        |    74 |       1 |
 | BSD-3-Clause      |    71 |       1 |
 | public-domain     |    63 |       1 |
 | AGPL-3.0-or-later |    37 |       1 |
@@ -110,9 +110,9 @@
 | Unicode-TOU       |     1 |       0 |
 | Vim               |     1 |       0 |
 |-------------------+-------+---------|
-| total GNU         |  6302 |      88 |
+| total GNU         |  6300 |      88 |
 |-------------------+-------+---------|
-| total             |  7197 |     100 |
+| total             |  7193 |     100 |
 
 ** Packages with unknown licenses
 #+name: mirror-unknown
@@ -160,11 +160,11 @@
 | License           | Count | Percent |
 |-------------------+-------+---------|
 | GPL-2.0-or-later  |  1186 |      54 |
-| GPL-3.0-or-later  |   703 |      32 |
+| GPL-3.0-or-later  |   706 |      32 |
 | GPL-2.0-only      |    61 |       3 |
 | public-domain     |    52 |       2 |
 | GPL               |    45 |       2 |
-| MIT               |    37 |       2 |
+| MIT               |    39 |       2 |
 | GPL-3.0-only      |    31 |       1 |
 | GPL-1.0-or-later  |    14 |       1 |
 | as-is             |    13 |       1 |
@@ -188,9 +188,9 @@
 | LGPL-2.1-or-later |     1 |       0 |
 | LGPL-3.0-or-later |     1 |       0 |
 |-------------------+-------+---------|
-| total GNU         |  2051 |      93 |
+| total GNU         |  2054 |      93 |
 |-------------------+-------+---------|
-| total             |  2208 |     100 |
+| total             |  2213 |     100 |
 
 ** Packages with unknown/custom licenses
 #+name: attic-unknown

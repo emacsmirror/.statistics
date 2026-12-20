@@ -38,7 +38,7 @@
                     (sort alist :key #'car))))
 #+end_src
 #+results: conflict
-| Feature (22)              | Package                  | Shelved | Slop |
+| Feature (23)              | Package                  | Shelved | Slop |
 |---------------------------+--------------------------+---------+------|
 | benchmark                 | benchmark                |         |      |
 | benchmark                 | fontsloth                |         |      |
@@ -63,7 +63,7 @@
 | deps                      | testcover-audit          |         | ✓    |
 | desert-theme              | color-theme-modern       |         |      |
 | desert-theme              | desert-theme             |         | ✓    |
-| ewc                       | fd-fairy                 |         |      |
+| ewc                       | fd-fairy                 |         | ✓    |
 | ewc                       | rau                      |         |      |
 | git-modeline              | git-emacs                |         |      |
 | git-modeline              | git-modeline             |         | ✓    |
@@ -80,6 +80,8 @@
 | lib-requires              | lib-requires             |         |      |
 | lib-requires              | rrepo-elp                |         |      |
 | lib-requires              | rrepo-fj                 |         |      |
+| llm                       | ellama                   |         |      |
+| llm                       | llm                      |         |      |
 | llm-test                  | llm                      |         |      |
 | llm-test                  | llm-test                 |         |      |
 | lsp-tailwindcss           | lsp-mode                 |         |      |
@@ -134,7 +136,7 @@ and I don't feel like doing it anymore.
    (epkgs [name class] [mirrored*]))
 #+end_src
 #+results: unsatisfied
-| Package (56)             | Class     | Feature                    | Shelved Provider   |
+| Package (58)             | Class     | Feature                    | Shelved Provider   |
 |--------------------------+-----------+----------------------------+--------------------|
 | abv                      | codeberg  | abv-data                   |                    |
 | abv                      | codeberg  | daselt-dirs                |                    |
@@ -184,6 +186,7 @@ and I don't feel like doing it anymore.
 | matlab-mode              | github    | semantic-format            |                    |
 | matlab-mode              | github    | semanticdb                 |                    |
 | memolist                 | github    | ag                         | ag                 |
+| org                      | gnu       | org-loaddefs               |                    |
 | org-gnome                | github    | gnome-calendar             | gnome-calendar     |
 | org-seek                 | git       | ag                         | ag                 |
 | org-semantic             | github    | pretty-tables-for-org      |                    |
@@ -198,6 +201,7 @@ and I don't feel like doing it anymore.
 | shx                      | github    | docker-tramp               | docker-tramp       |
 | slime-docker             | github    | docker-tramp               | docker-tramp       |
 | slothbar                 | codeberg  | umbra-png                  |                    |
+| supertag                 | github    | supertag-view-walk-svg     |                    |
 | symbol-navigation-hydra  | github    | helm-ag                    | helm-ag            |
 | symex                    | github    | chimera                    |                    |
 | symex                    | github    | rigpa                      |                    |
@@ -287,7 +291,7 @@ Someone else will have to pick up the slack.
              :order-by [(asc name)]])
 #+end_src
 #+results: assisted-by
-| Package (115)             | Assisted-by                                                        |
+| Package (118)             | Assisted-by                                                        |
 |---------------------------+--------------------------------------------------------------------|
 | adif                      | claude-opus-5                                                      |
 | agent-shell-attention     | Codex:gpt-6                                                        |
@@ -324,6 +328,7 @@ Someone else will have to pick up the slack.
 | emeld                     | OpenCode:DeepSeek V4.1 Flash                                       |
 | ert-gwt                   | DeepSeek:deepseek-v4-flash, GLM:glm-5.3-flash, Laguna:laguna-s-2.1 |
 | expui-icons               | Claude:claude-opus-5-5                                             |
+| fd-fairy                  | DeepSeek:V4.1-Flash-1017                                           |
 | flex-x                    | Codex:GPT-5                                                        |
 | fnm                       | claude:claude-opus-4.8                                             |
 | folio-theme               | OpenAI Codex:GPT-5                                                 |
@@ -331,6 +336,7 @@ Someone else will have to pick up the slack.
 | fz-index                  | Kimi Code CLI                                                      |
 | fzf-native                | Claude:claude-opus-4-7                                             |
 | fzfa                      | Claude:claude-opus-4-7                                             |
+| gams-mode                 | Claude:claude-opus-5-5                                             |
 | git-modeline              | Claude:claude-opus-5                                               |
 | git-overleaf              | Codex:GPT-5.5                                                      |
 | gptel-agent-harness       | Kiro-cli:claude-opus-4-8, gptel-agent-harness:deepseek-v4-flash    |
@@ -390,6 +396,7 @@ Someone else will have to pick up the slack.
 | remoto                    | ECA:claude-opus-5                                                  |
 | schlau-compile            | Claude:Sonnet_5                                                    |
 | sema-mode                 | Claude:claude-opus-4-8                                             |
+| sequed                    | Claude:claude-opus-4-6                                             |
 | shexc-ts-mode             | Claude:claude-sonnet-4-6                                           |
 | snippy                    | Claude:Opus 5.5                                                    |
 | straight-overview         | Claude:claude-opus-4-8                                             |

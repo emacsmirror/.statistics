@@ -107,8 +107,8 @@
 | gnu-elpa    |  154 |    154 |       |       |      148 |             |       |
 | nongnu-elpa |    0 |      0 |       |       |          |           3 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| github      | 5959 |   5959 |       |       |      242 |         218 |  5346 |
-| codeberg    |  266 |    266 |       |       |       34 |          53 |   204 |
+| github      | 5954 |   5954 |       |       |      242 |         219 |  5346 |
+| codeberg    |  267 |    267 |       |       |       34 |          53 |   204 |
 | gitlab      |  179 |    179 |       |       |       18 |           8 |   162 |
 | sourcehut   |  128 |    128 |       |       |       24 |           6 |    80 |
 | gnu         |    9 |      9 |       |       |       10 |           0 |     3 |
@@ -122,13 +122,13 @@
 | file        |    7 |      7 |       |       |          |             |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | orphaned    |  139 |    139 |       |       |          |             |   110 |
-| shelved     | 2208 |        |  2208 |       |          |             |    46 |
+| shelved     | 2213 |        |  2213 |       |          |             |    46 |
 | mirror      |      |        |       |       |          |             |    12 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | secondary   |      |        |       |       |          |             |   277 |
-| unreleased  |      |        |       |       |        5 |           1 |       |
+| unreleased  |      |        |       |       |        5 |           0 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| total       | 9914 |   7197 |  2208 |   512 |      528 |         296 |  6368 |
+| total       | 9915 |   7193 |  2213 |   512 |      528 |         296 |  6368 |
 
 - Most built-in packages are not mirrored.  They are included in the
   Epkg database, but no individual repositories exist for them on the
@@ -489,7 +489,7 @@
     :order-by [(asc packages:name)]])
 #+end_src
 #+results: melpa-shelved
-| Package (120)               | Url                                                                         |
+| Package (125)               | Url                                                                         |
 |-----------------------------+-----------------------------------------------------------------------------|
 | ag                          | https://github.com/Wilfred/ag.el                                            |
 | angular-mode                | https://github.com/rudolfolah/angularjs-mode                                |
@@ -500,11 +500,13 @@
 | bury-successful-compilation | https://github.com/EricCrosson/bury-successful-compilation                  |
 | call-graph                  | https://github.com/beacoder/call-graph                                      |
 | cfml-mode                   | https://github.com/amyers634/cfml-mode                                      |
+| char-menu                   | https://github.com/mrkkrp/char-menu                                         |
 | color-theme                 | https://github.com/emacsorphanage/color-theme                               |
 | company-go                  | https://github.com/nsf/gocode                                               |
 | company-racer               | https://github.com/emacsorphanage/company-racer                             |
 | consult-ag                  | https://github.com/yadex205/consult-ag                                      |
 | cybercafe-theme             | https://github.com/gboncoffee/cybercafe-emacs-theme                         |
+| cyphejor                    | https://github.com/mrkkrp/cyphejor                                          |
 | d2-ts-mode                  | https://github.com/chaploud/d2-ts-mode                                      |
 | dic-lookup-w3m              | https://github.com/emacsorphanage/dic-lookup-w3m                            |
 | dionysos                    | https://github.com/nlamirault/dionysos                                      |
@@ -527,6 +529,7 @@
 | flow-js2-mode               | https://github.com/Fuco1/flow-js2-mode                                      |
 | flycheck-gometalinter       | https://github.com/favadi/flycheck-gometalinter                             |
 | flycheck-julia              | https://github.com/gdkrmr/flycheck-julia                                    |
+| flycheck-mmark              | https://github.com/mmark-md/flycheck-mmark                                  |
 | flymake-golangci            | https://gitlab.com/shackra/flymake-golangci                                 |
 | fold-dwim                   | https://community.dur.ac.uk/p.j.heslin/Software/Emacs/Download/fold-dwim.el |
 | fold-dwim-org               | https://github.com/mattfidler/fold-dwim-org                                 |
@@ -613,6 +616,8 @@
 | wordsmith-mode              | https://github.com/istib/wordsmith-mode                                     |
 | xcode-mode                  | https://github.com/nicklanasa/xcode-mode                                    |
 | youdotcom                   | https://github.com/SamuelVanie/youdotcom.el                                 |
+| ziggy-mode                  | https://github.com/dcolazin/ziggy-mode                                      |
+| zine-mode                   | https://github.com/dcolazin/zine-mode                                       |
 
 ** Shared repositories
 #+name: secondary-packages
