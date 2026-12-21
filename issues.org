@@ -291,7 +291,7 @@ Someone else will have to pick up the slack.
              :order-by [(asc name)]])
 #+end_src
 #+results: assisted-by
-| Package (118)             | Assisted-by                                                        |
+| Package (125)             | Assisted-by                                                        |
 |---------------------------+--------------------------------------------------------------------|
 | adif                      | claude-opus-5                                                      |
 | agent-shell-attention     | Codex:gpt-6                                                        |
@@ -299,6 +299,7 @@ Someone else will have to pick up the slack.
 | agent-shell-math-renderer | Claude:claude-opus-4-8                                             |
 | annotated-completing-read | Claude:Sonnet-4.6                                                  |
 | api-credit                | DeepSeek:deepseek-v4-flash, GLM:glm-5.3-flash, Laguna:laguna-s-2.1 |
+| as-org                    | ECA:claude-opus-5                                                  |
 | auto-capitalize           | OpenCode:Big_Pickle                                                |
 | auto-side-windows         | Claude:claude-opus-5                                               |
 | auto-tab-groups           | Claude:claude-opus-5                                               |
@@ -313,6 +314,7 @@ Someone else will have to pick up the slack.
 | claude-code-context       | Claude:claude-opus-4-7                                             |
 | clel                      | Claude:claude-opus-4-5                                             |
 | clutch                    | OpenAI Codex:gpt-5.6-sol, Claude code:fable-5                      |
+| consult-jj                | Codex:GPT Sol                                                      |
 | consult-magit             | claude:claude-opus-4.8                                             |
 | consult-zoxide            | Claude:claude-opus-4-5                                             |
 | context-clues             | Claude:claude-opus-4-8                                             |
@@ -344,7 +346,9 @@ Someone else will have to pick up the slack.
 | har-viewer                | Claude:claude-sonnet-4.6                                           |
 | helm-taskswitch           | Claude:claude-opus-5-5                                             |
 | hermes                    | Hermes:MoA                                                         |
+| hey                       | Codex:gpt-5, gpt-6                                                 |
 | hnview                    | OpenAI Codex:gpt-5                                                 |
+| ilist-plus                | Claude:Opus                                                        |
 | japanese-menu             | ChatGPT:GPT-6                                                      |
 | keycoach                  | Claude:claude-fable-5                                              |
 | latex-to-svg-backend      | Claude:claude-opus-4-8                                             |
@@ -362,7 +366,9 @@ Someone else will have to pick up the slack.
 | magit-standup             | Claude:claude-opus-5                                               |
 | markdown-ts-appear        | OpenCode:gpt-5.6-sol                                               |
 | material-icons            | DeepSeek:DeepSeek-v4-pro                                           |
+| mathjax-preview           | Gemini:3                                                           |
 | md-mode                   | Codex:gpt-5.5                                                      |
+| mdview                    | Claude:claude-opus-5-5                                             |
 | mise-tasks                | Claude Code:claude-opus-4-7                                        |
 | mode-line-path            | Claude Code:claude-opus-4-6                                        |
 | modern-tab                | Claude:claude-opus-5                                               |
@@ -377,6 +383,7 @@ Someone else will have to pick up the slack.
 | ob-agent-shell            | Claude Code                                                        |
 | ol-locate-file            | DeepSeek V4 Pro                                                    |
 | opencode                  | Opus:5.5                                                           |
+| org-better-agenda         | Codex:GPT-6.2                                                      |
 | org-draw                  | Claude:claude-opus-4-8                                             |
 | org-habit-ng              | Claude:claude-opus-4-8                                             |
 | org-relative-date         | Claude:claude-opus-4-8                                             |

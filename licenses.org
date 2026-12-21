@@ -69,16 +69,16 @@
 #+results: mirror-overview
 | License           | Count | Percent |
 |-------------------+-------+---------|
-| GPL-3.0-or-later  |  5235 |      73 |
+| GPL-3.0-or-later  |  5238 |      73 |
 | GPL-2.0-or-later  |   823 |      11 |
-| MIT               |   455 |       6 |
-| GPL-3.0-only      |   169 |       2 |
+| MIT               |   459 |       6 |
+| GPL-3.0-only      |   170 |       2 |
 | BSD-2-Clause      |    82 |       1 |
 | Apache-2.0        |    74 |       1 |
 | BSD-3-Clause      |    71 |       1 |
 | public-domain     |    63 |       1 |
 | AGPL-3.0-or-later |    37 |       1 |
-| WTFPL             |    36 |       1 |
+| WTFPL             |    36 |       0 |
 | ISC               |    29 |       0 |
 | as-is             |    28 |       0 |
 | Unlicense         |    13 |       0 |
@@ -110,9 +110,9 @@
 | Unicode-TOU       |     1 |       0 |
 | Vim               |     1 |       0 |
 |-------------------+-------+---------|
-| total GNU         |  6300 |      88 |
+| total GNU         |  6304 |      88 |
 |-------------------+-------+---------|
-| total             |  7193 |     100 |
+| total             |  7201 |     100 |
 
 ** Packages with unknown licenses
 #+name: mirror-unknown
