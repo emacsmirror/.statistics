@@ -180,6 +180,7 @@ and I don't feel like doing it anymore.
 | lispy                    | github    | indium                     | indium             |
 | macos-notifications      | github    | macos-notifications-module |                    |
 | magent                   | github    | codex-acp                  |                    |
+| magent                   | github    | futur-hypershell           |                    |
 | magit-gitflow            | github    | magit-popup                | magit-popup        |
 | magit-gitlab             | gitlab    | glab                       | glab               |
 | matlab-mode              | github    | semantic-dep               |                    |
@@ -291,7 +292,7 @@ Someone else will have to pick up the slack.
              :order-by [(asc name)]])
 #+end_src
 #+results: assisted-by
-| Package (125)             | Assisted-by                                                        |
+| Package (126)             | Assisted-by                                                        |
 |---------------------------+--------------------------------------------------------------------|
 | adif                      | claude-opus-5                                                      |
 | agent-shell-attention     | Codex:gpt-6                                                        |
@@ -325,6 +326,7 @@ Someone else will have to pick up the slack.
 | dharmamitra               | Claude Code:claude-fable-5-1                                       |
 | dim-line-numbers          | Claude:claude-opus-5-5                                             |
 | ecb                       | Grok:grok-4.7                                                      |
+| eglot-csharp              | Claude:claude-sonnet-4-6                                           |
 | eglotx                    | GPT, Gemini                                                        |
 | elark                     | Claude:claude-opus-5                                               |
 | emeld                     | OpenCode:DeepSeek V4.1 Flash                                       |

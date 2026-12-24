@@ -107,8 +107,8 @@
 | gnu-elpa    |  154 |    154 |       |       |      148 |             |       |
 | nongnu-elpa |    0 |      0 |       |       |          |           3 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| github      | 5962 |   5962 |       |       |      242 |         219 |  5354 |
-| codeberg    |  267 |    267 |       |       |       34 |          53 |   204 |
+| github      | 5962 |   5962 |       |       |      242 |         219 |  5356 |
+| codeberg    |  268 |    268 |       |       |       35 |          53 |   204 |
 | gitlab      |  179 |    179 |       |       |       18 |           8 |   162 |
 | sourcehut   |  128 |    128 |       |       |       24 |           6 |    80 |
 | gnu         |    9 |      9 |       |       |       10 |           0 |     3 |
@@ -122,13 +122,13 @@
 | file        |    7 |      7 |       |       |          |             |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | orphaned    |  139 |    139 |       |       |          |             |   110 |
-| shelved     | 2213 |        |  2213 |       |          |             |    46 |
+| shelved     | 2215 |        |  2215 |       |          |             |    46 |
 | mirror      |      |        |       |       |          |             |    12 |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
 | secondary   |      |        |       |       |          |             |   277 |
 | unreleased  |      |        |       |       |        5 |           0 |       |
 |-------------+------+--------+-------+-------+----------+-------------+-------|
-| total       | 9923 |   7201 |  2213 |   512 |      528 |         296 |  6377 |
+| total       | 9926 |   7202 |  2215 |   512 |      529 |         296 |  6379 |
 
 - Most built-in packages are not mirrored.  They are included in the
   Epkg database, but no individual repositories exist for them on the
@@ -489,9 +489,10 @@
     :order-by [(asc packages:name)]])
 #+end_src
 #+results: melpa-shelved
-| Package (125)               | Url                                                                         |
+| Package (127)               | Url                                                                         |
 |-----------------------------+-----------------------------------------------------------------------------|
 | ag                          | https://github.com/Wilfred/ag.el                                            |
+| aider                       | https://github.com/tninja/aider.el                                          |
 | angular-mode                | https://github.com/rudolfolah/angularjs-mode                                |
 | auto-complete-auctex        | https://github.com/monsanto/auto-complete-auctex                            |
 | bazel                       | https://github.com/bazelbuild/emacs-bazel-mode                              |
@@ -575,6 +576,7 @@
 | nnreddit                    | https://github.com/dickmao/nnreddit                                         |
 | nntwitter                   | https://github.com/dickmao/nntwitter                                        |
 | number                      | https://github.com/chrisdone/number                                         |
+| ob-aider                    | https://github.com/localredhead/ob-aider.el                                 |
 | opensource                  | https://github.com/OpenSourceOrg/el-opensourceorg                           |
 | org-doing                   | https://github.com/rudolfolah/org-doing                                     |
 | org-multiple-keymap         | https://github.com/myuhe/org-multiple-keymap.el                             |
@@ -952,9 +954,8 @@ Notes on builtin packages, which are not listed above by default.
           (emir-melpa--diverging-branches))
 #+end_src
 #+results: melpa-diverging-branches
-| Package (2) | Used   | Forced | Melpa   | Class  | Fetcher | Repo                |
+| Package (1) | Used   | Forced | Melpa   | Class  | Fetcher | Repo                |
 |-------------+--------+--------+---------+--------+---------+---------------------|
-| aider       | main   | main   |         | github | github  | [[https://github.com/tninja/aider.el][tninja/aider.el]]     |
 | prettier    | master |        | release | github | github  | [[https://github.com/jscheid/prettier.el][jscheid/prettier.el]] |
 
 - 2022-08-21 prettier https://github.com/melpa/melpa/pull/6990#issuecomment-2159296874
